@@ -1,14 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
 	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/internal/validator"
-	"github.com/sumit-poudel/astral/views"
-	"github.com/sumit-poudel/astral/views/templates"
 )
 
 func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
@@ -25,21 +24,18 @@ func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("this is protected"))
 }
-
+// best shit i can think of rn...
 func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
-	data := app.newTemplateData(r)
-	views.InderRenderer(data).Render(r.Context(), w)
+	dataTemplate := app.newTemplateData(r)
+	app.template.InderRenderer(dataTemplate).Render(r.Context(), w) // <-- perfection ( ˘͈ ᵕ ˘͈♡)
 }
 
 func (app *application) getLogin(w http.ResponseWriter, r *http.Request) {
-	sse := datastar.NewSSE(w, r)
-	sse.PatchElementTempl(templates.Login())
-	sse.PatchSignals([]byte(`{"modalOpen": true}`))
+	app.template.LoginRenderer().Render(r.Context(), w)
 }
 
 func (app *application) getSignup(w http.ResponseWriter, r *http.Request) {
-	sse := datastar.NewSSE(w, r)
-	sse.PatchElementTempl(templates.Signup())
+	app.template.SignupRenderer().Render(r.Context(), w)
 }
 
 // signup ko lagi
@@ -59,25 +55,35 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// validation suru vayo yo bata
-	signupForm.CheckField(signupForm.NotBlank(signupForm.Email), "Email", "email cant be empty!")
-	signupForm.CheckField(signupForm.Matches(signupForm.Email, validator.EmailRx), "Email", "Email address not valid!")
-	signupForm.CheckField(signupForm.NotBlank(signupForm.Name), "Name", "name cant be empty!")
-	signupForm.CheckField(signupForm.NotBlank(signupForm.Password), "Password", "password cant be empty!")
+	signupForm.CheckField(signupForm.NotBlank(signupForm.Email), "Email", "*Email cant be empty!")
+	signupForm.CheckField(signupForm.Matches(signupForm.Email, validator.EmailRx), "Email", "*Email address not valid!")
+	signupForm.CheckField(signupForm.NotBlank(signupForm.Name), "Name", "*Name cant be empty!")
+	signupForm.CheckField(signupForm.NotBlank(signupForm.Password), "Password", "*Password cant be empty!")
 	if !signupForm.IsValid() {
+		errData, err := json.Marshal(signupForm.FieldErrors)
+		if err != nil {
+			app.serverError(w, r, err)
+			return
+		}
 		sse := datastar.NewSSE(w, r)
-		sse.PatchElementTempl(templates.Error(signupForm.FieldErrors))
+		sse.PatchSignals(errData)
 		return
 	}
 	if err := signupForm.CheckFieldWithErr(func() (bool, error) {
 		found, err := app.queries.EmailTaken(r.Context(), signupForm.Email)
 		return !found, err
-	}, "Email", "Email already taken!"); err != nil {
+	}, "Email", "*Email already taken!"); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
 	if !signupForm.IsValid() {
+		errData, err := json.Marshal(signupForm.FieldErrors)
+		if err != nil {
+			app.serverError(w, r, err)
+			return
+		}
 		sse := datastar.NewSSE(w, r)
-		sse.PatchElementTempl(templates.Error(signupForm.FieldErrors))
+		sse.PatchSignals(errData)
 		return
 	}
 	// after validation
@@ -111,12 +117,17 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 		app.clientError(w, http.StatusUnprocessableEntity)
 		return
 	}
-	loginForm.CheckField(loginForm.NotBlank(loginForm.Email), "Email", "email cant be empty")
-	loginForm.CheckField(loginForm.Matches(loginForm.Email, validator.EmailRx), "Email", "Email address not valid!")
-	loginForm.CheckField(loginForm.NotBlank(loginForm.Password), "Password", "password cant be empty")
+	loginForm.CheckField(loginForm.NotBlank(loginForm.Email), "Email", "*Email cant be empty")
+	loginForm.CheckField(loginForm.Matches(loginForm.Email, validator.EmailRx), "Email", "*Email address not valid!")
+	loginForm.CheckField(loginForm.NotBlank(loginForm.Password), "Password", "*Password cant be empty")
 	if !loginForm.IsValid() {
+		errData, err := json.Marshal(loginForm.FieldErrors)
+		if err != nil {
+			app.serverError(w, r, err)
+			return
+		}
 		sse := datastar.NewSSE(w, r)
-		sse.PatchElementTempl(templates.Error(loginForm.FieldErrors))
+		sse.PatchSignals(errData)
 		return
 	}
 	if err := loginForm.CheckFieldWithErr(func() (bool, error) {
@@ -134,8 +145,13 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !loginForm.IsValid() {
+		errData, err := json.Marshal(loginForm.FieldErrors)
+		if err != nil {
+			app.serverError(w, r, err)
+			return
+		}
 		sse := datastar.NewSSE(w, r)
-		sse.PatchElementTempl(templates.Error(loginForm.FieldErrors))
+		sse.PatchSignals(errData)
 		return
 	}
 	err := app.sessionManager.RenewToken(r.Context())

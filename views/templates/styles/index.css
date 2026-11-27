@@ -1,54 +1,81 @@
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import 'tailwindcss';
 
 @theme {
-	--color-surface: var(--surface);
-	--color-surface-muted: var(--surface-muted);
-	--color-surface-subtle: var(--surface-subtle);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-	--color-border: var(--border);
+  --color-surface: #f6f5f2;
+  --color-surface-muted: #ecebe6;
+  --color-surface-subtle: #ffffff;
 
-	--color-foreground: var(--foreground);
-	--color-foreground-muted: var(--foreground-muted);
-	--color-foreground-subtle: var(--foreground-subtle);
+  --color-border: #e4e2dc;
+  --color-border-button: #e8e6e1;
 
-	--color-primary: var(--primary);
-	--color-primary-foreground: var(--primary-foreground);
+  --color-foreground: #111111;
+  --color-foreground-muted: #666666;
+  --color-foreground-subtle: #999999;
 
-	--color-error: var(--error);
+  --color-primary: #111111;
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: #ff4820;
+  --color-secondary-hover: #e63e19;
+  --color-secondary-foreground: #ffffff;
+  --color-secondary-transparent: #ff4920cc;
+
+  --color-secondary-darker: #b22200;
+  --color-secondary-darker-hover: #c72802;
+  --color-secondary-darker-transparent: #b222001a;
+
+  --color-tertiary: #1855f4;
+
+  --color-success: #2b7e29;
+
+  --color-error: #ba1a1a;
+
+  --text-tiny: 0.625rem;
+
+  --animate-boing: boing 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-spiny: spiny 4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  @keyframes boing {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    75%,
+    100% {
+      transform: scale(1.2);
+      opacity: 0;
+    }
+  }
+  @keyframes spiny {
+    0% {
+      transform: rotate(0deg);
+    }
+    25% {
+      transform: rotate(90deg);
+    }
+    50% {
+      transform: rotate(180deg);
+    }
+    75% {
+      transform: rotate(270deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
 }
 
-/* Light theme */
-:root {
-	--surface: #ffffff;
-	--surface-muted: #f4f4f5;
-	--surface-subtle: #fafafa;
-
-	--border: #e4e4e7;
-
-	--foreground: #18181b;
-	--foreground-muted: #71717a;
-	--foreground-subtle: #a1a1aa;
-
-	--primary: #09090b;
-	--primary-foreground: #fafafa;
-
-	--error: #f87171;
+@utility delay-boing-1 {
+  animation-delay: -0.15s;
+}
+@utility delay-boing-2 {
+  animation-delay: -0.63s;
 }
 
-/* Dark theme */
-.dark {
-	--surface: #09090b;
-	--surface-muted: #18181b;
-	--surface-subtle: #0f0f11;
-
-	--border: #27272a;
-
-	--foreground: #fafafa;
-	--foreground-muted: #a1a1aa;
-	--foreground-subtle: #71717a;
-
-	--primary: #fafafa;
-	--primary-foreground: #09090b;
-
-	--error: #f87171;
+@layer base {
+  body {
+    letter-spacing: -0.01em;
+  }
 }

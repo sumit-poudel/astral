@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/sumit-poudel/astral/internal/db"
+	"github.com/sumit-poudel/astral/views"
 )
 
 type application struct {
@@ -20,6 +21,7 @@ type application struct {
 	queries        *db.Queries
 	sessionManager *scs.SessionManager
 	formDecoder    *form.Decoder
+	template       *views.Tempalate
 }
 
 func main() {
@@ -50,6 +52,7 @@ func main() {
 		queries:        db.New(pool),
 		sessionManager: sessionManager,
 		formDecoder:    form.NewDecoder(),
+		template:       views.NewTemplate(),
 	}
 	srv := &http.Server{
 		Handler:  app.router(),

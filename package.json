@@ -1,7 +1,10 @@
 {
-  "dependencies": {},
-  "devDependencies": {
-    "@tailwindcss/cli": "^4.3.3",
-    "tailwindcss": "^4.3.3"
+  "dependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  },
+  "scripts": {
+    "dev:css": "tailwindcss -i ./views/templates/styles/index.css -o ./views/static/styles.css --watch",
+    "build:css": "tailwindcss -i ./views/templates/styles/index.css -o ./views/static/styles.css --minify"
   }
 }

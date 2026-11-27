@@ -6,15 +6,13 @@ import "github.com/sumit-poudel/astral/cmd/web/model"
 templ index() {
 }
 
-templ InderRenderer(data model.TemplateData) {
+templ (temp *Tempalate) InderRenderer(dataTemplate model.TemplateData) {
 	<html class="">
 		@templates.Head("index - Astral")
-		<body class="bg-surface">
-			@templates.NavBar(data.UserName, data.IsAuthenticated)
+		<body>
+			@templates.NavBar(temp.getUserName(dataTemplate))
 			@templates.Container() {
 				@index()
-			}
-			@templates.Modal() {
 			}
 		</body>
 	</html>

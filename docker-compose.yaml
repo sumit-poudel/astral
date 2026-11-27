@@ -1,23 +1,31 @@
-networks:
-  public:
-    driver: bridge
-
 services:
-  astral:
-    build: .
-    restart: always
-    env_file:
-      - .env
+  pg:
+    image: postgres:latest
+    container_name: pg
+    restart: 'no'
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: astral
     ports:
-      - "8090:8090"
-    networks:
-      - public
-    depends_on:
-      migration:
-        condition: service_completed_successfully
+      - '5432:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql
 
-  migration:
-    build: .
-    command: goose up
-    env_file:
-      - .env
+  dpage:
+    image: dpage/pgadmin4:latest
+    container_name: dpage
+    restart: 'no'
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - '5050:80'
+    depends_on:
+      - pg
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  pg_data:
+  pgadmin_data:
