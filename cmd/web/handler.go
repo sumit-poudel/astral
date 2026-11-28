@@ -24,6 +24,61 @@ func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("this is protected"))
 }
+type searchSignals struct {
+	Search string `json:"search"`
+}
+
+// placeholder until there is a real search query in internal/db
+var suggestionPool = []string{
+	"logos",
+	"logo design",
+	"posters",
+	"icons",
+	"icon sets",
+	"templates",
+	"brandkits",
+	"typefaces",
+	"illustrations",
+	"3d objects",
+}
+
+// lowercased copy so matching does not re-allocate on every keystroke
+var suggestionIndex = func() []string {
+	index := make([]string, len(suggestionPool))
+	for i, suggestion := range suggestionPool {
+		index[i] = strings.ToLower(suggestion)
+	}
+	return index
+}()
+
+func (app *application) getSuggestions(w http.ResponseWriter, r *http.Request) {
+	var signals searchSignals
+	if err := datastar.ReadSignals(r, &signals); err != nil {
+		app.clientError(w, http.StatusBadRequest)
+		return
+	}
+
+	query := strings.TrimSpace(signals.Search)
+	needle := strings.ToLower(query)
+
+	suggestions := make([]string, 0, 6)
+	if needle != "" {
+		for i, suggestion := range suggestionIndex {
+			if strings.Contains(suggestion, needle) {
+				suggestions = append(suggestions, suggestionPool[i])
+				if len(suggestions) == 6 {
+					break
+				}
+			}
+		}
+	}
+
+	sse := datastar.NewSSE(w, r)
+	if err := sse.PatchElementTempl(app.template.SearchSuggestions(query, suggestions)); err != nil {
+		app.logger.Error("suggestions patch failed", "err", err)
+	}
+}
+
 // best shit i can think of rn...
 func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)

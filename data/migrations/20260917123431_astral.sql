@@ -2,7 +2,7 @@
 -- +goose StatementBegin
 
 -- ---------- ENUMS ------------------
-CREATE TYPE enm_users_type AS ENUM ('seller', 'user', 'admin');
+CREATE TYPE enm_users_type AS ENUM ('user', 'admin');
 
 -- ---------- TABLE USERS -----------
 CREATE TABLE IF NOT EXISTS users (

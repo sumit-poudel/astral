@@ -1,0 +1,25 @@
+package views
+
+templ (temp *Tempalate) SearchSuggestions(query string, suggestions []string) {
+	<div id="search-suggestions" data-show="!$searching">
+		if len(suggestions) == 0 {
+			<p class="px-4 py-3 text-sm text-foreground-muted">
+				No suggestions for "{ query }"
+			</p>
+		} else {
+			<ul class="py-2">
+				for _, suggestion := range suggestions {
+					<li>
+						<button
+							type="button"
+							class="flex w-full items-center px-4 py-2 text-left text-sm text-foreground hover:bg-surface-muted"
+							data-on:click="const picked = el.textContent.trim(); $search = picked; $dismissedQuery = picked"
+						>
+							{ suggestion }
+						</button>
+					</li>
+				}
+			</ul>
+		}
+	</div>
+}

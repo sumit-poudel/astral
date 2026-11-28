@@ -1,7 +1,7 @@
 package templates
 
 templ NavBar(username string) {
-	<header class="sticky top-0 z-50 border-b border-border ">
+	<header class="sticky top-0 z-50 border-b-2 border-border bg-surface">
 		<div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
 			<div class="flex min-w-0 items-center gap-4">
 				<a href="/" class="flex shrink-0 items-center">
@@ -33,8 +33,12 @@ templ NavBar(username string) {
 				</div>
 				<hr class="border-border-button border h-4"/>
 				<div>
-					<div class="rounded-full bg-foreground size-8 text-surface flex items-center justify-center">
-						<div class="text-xs uppercase">{ username }</div>
+					<div data-signals="{dropdown: false}" class="rounded-full bg-foreground size-8 text-surface flex items-center justify-center">
+						<button data-on:click="$dropdown = !$dropdown" data-on:click__outside="$dropdown = false" class="text-xs uppercase hover:cursor-pointer relative">{ username }</button>
+						<div data-show="$dropdown == true" class="absolute flex flex-col top-full mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
+							<a href="/logout" class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted">Logout</a>
+							<a href="/login" class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted">Login</a>
+						</div>
 					</div>
 				</div>
 			</div>

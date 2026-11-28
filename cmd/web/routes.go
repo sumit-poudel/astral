@@ -10,6 +10,7 @@ import (
 func (app *application) router() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.FileServer(http.FS(views.Files)))
+	mux.HandleFunc("GET /suggestions", app.getSuggestions)
 	dynamic := alice.New(app.sessionManager.LoadAndSave, app.authenticate)
 	mux.Handle("GET /", dynamic.ThenFunc(app.getIndex))
 	mux.Handle("GET /login", dynamic.ThenFunc(app.getLogin))

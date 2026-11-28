@@ -1,24 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Space+Grotesk:wght@300..700&display=swap');
 @import 'tailwindcss';
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    'Space Grotesk', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
 
-  --color-surface: #f6f5f2;
+  --color-surface: #fbfbf9;
   --color-surface-muted: #ecebe6;
   --color-surface-subtle: #ffffff;
 
-  --color-border: #e4e2dc;
+  --color-border: #e8e6e1;
   --color-border-button: #e8e6e1;
 
   --color-foreground: #111111;
-  --color-foreground-muted: #666666;
-  --color-foreground-subtle: #999999;
+  --color-foreground-muted: #a1a1aa;
+  --color-foreground-subtle: #ededee;
 
   --color-primary: #111111;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary: #ff4820;
+  --color-secondary: #e34426;
   --color-secondary-hover: #e63e19;
   --color-secondary-foreground: #ffffff;
   --color-secondary-transparent: #ff4920cc;
@@ -74,8 +78,32 @@
   animation-delay: -0.63s;
 }
 
+@utility hero-gradient {
+  background-color: #141414;
+  background-image: radial-gradient(
+    ellipse at 100% 100%,
+    rgba(100, 35, 25, 0.55) 0%,
+    transparent 45%
+  );
+}
+
 @layer base {
   body {
     letter-spacing: -0.01em;
+    background-color: var(--color-surface);
+  }
+  .pill {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-foreground-muted);
+    border: 1px solid var(--color-border);
+    border-radius: calc(infinity * 1px);
+    padding: 0.5rem 1rem;
+    color: var(--color-foreground);
+    font-weight: normal;
+    font-size: inherit;
+  }
+  .active-pill {
+    background-color: var(--color-foreground);
+    color: var(--color-primary-foreground);
   }
 }
