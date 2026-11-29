@@ -10,7 +10,7 @@ templ:
 	templ generate --watch
 
 css:
-	bunx @tailwindcss/cli -i ./views/templates/styles/index.css -o ./views/static/styles.css --watch
+	bunx @tailwindcss/cli -i ./views/styles/index.css -o ./views/static/styles.css --watch
 
 air: vet
 	air

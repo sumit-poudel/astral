@@ -1,12 +1,11 @@
 package views
 
-import "github.com/sumit-poudel/astral/views/templates"
 import "github.com/sumit-poudel/astral/cmd/web/model"
 
-templ index() {
+templ (temp *Tempalate) index() {
 	<div>
 		<section>
-			@templates.Container() {
+			@temp.Container() {
 				<div class="flex flex-col">
 					<div class="text-xs bg-foreground-subtle p-1 px-3 rounded-full w-fit flex justify-center items-center gap-2 mb-4">
 						<div class="size-2 rounded-full bg-lime-600"></div>
@@ -41,7 +40,7 @@ templ index() {
 							type="text"
 							data-bind:search
 							data-indicator:searching
-							data-on:input__debounce.200ms="@get('/suggestions')"
+							data-on:input__debounce.200ms="@query('/suggestions')"
 							placeholder="Search logo, poster, icon sets, brandkits..."
 						/>
 						<button
@@ -49,6 +48,7 @@ templ index() {
 							aria-label="Clear search"
 							data-show="$search != ''"
 							data-on:click="$search = ''; $dismissedQuery = ''"
+							style="display: none"
 						>
 							<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
 								<path stroke-linecap="round" stroke-linejoin="round" d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
@@ -57,7 +57,8 @@ templ index() {
 						<button class="bg-secondary text-secondary-foreground text-xs p-3 px-6 rounded-full">Search</button>
 						<div
 							data-show="$suggestionOpen"
-							class="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-lg"
+							class="animate-dropdown absolute right-0 left-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-lg"
+							style="display: none"
 						>
 							<div data-show="$searching" class="flex flex-col items-center justify-center gap-2 p-4">
 								<div class="flex items-center justify-center">
@@ -82,7 +83,7 @@ templ index() {
 			}
 		</section>
 		<section>
-			@templates.Container() {
+			@temp.Container() {
 				<div>
 					<div class="font-mono text-xl font-semibold">Fresh from designers</div>
 				</div>
@@ -137,11 +138,11 @@ templ index() {
 
 templ (temp *Tempalate) InderRenderer(dataTemplate model.TemplateData) {
 	<html class="">
-		@templates.Head("index - Astral")
+		@temp.Head("index - Astral")
 		<body>
-			@templates.NavBar(temp.getUserName(dataTemplate))
-			@index()
-			@templates.Footer("2025")
+			@temp.NavBar(dataTemplate)
+			@temp.index()
+			@temp.Footer("2025")
 		</body>
 	</html>
 }

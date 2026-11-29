@@ -1,8 +1,8 @@
-package templates
+package views
 
-templ Footer(year string) {
+templ (temp *Tempalate) Footer(year string) {
 	<footer class="w-full mx-auto max-w-7xl py-12 px-8">
-		@Container() {
+		@temp.Container() {
 			<div class="flex w-full justify-between">
 				<div>
 					<div class="flex gap-2 items-center">

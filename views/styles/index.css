@@ -20,6 +20,7 @@
   --color-foreground-subtle: #ededee;
 
   --color-primary: #111111;
+  --color-primary-muted: #333333;
   --color-primary-foreground: #ffffff;
 
   --color-secondary: #e34426;
@@ -41,6 +42,17 @@
 
   --animate-boing: boing 1s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-spiny: spiny 4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-dropdown: dropdown 150ms ease-out;
+  @keyframes dropdown {
+    from {
+      opacity: 0;
+      transform: translateY(-0.25rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
   @keyframes boing {
     0% {
       transform: scale(1);

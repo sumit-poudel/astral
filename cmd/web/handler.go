@@ -1,10 +1,11 @@
 package main
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/internal/validator"
@@ -22,8 +23,9 @@ func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("this is protected"))
+	app.serverError(w, r, errors.New("test test"))
 }
+
 type searchSignals struct {
 	Search string `json:"search"`
 }
@@ -74,7 +76,11 @@ func (app *application) getSuggestions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sse := datastar.NewSSE(w, r)
-	if err := sse.PatchElementTempl(app.template.SearchSuggestions(query, suggestions)); err != nil {
+	if err := sse.PatchElementTempl(
+		app.template.SearchSuggestions(query, suggestions),
+		datastar.WithSelector("#search-suggestions"),
+		datastar.WithMode(datastar.ElementPatchModeInner),
+	); err != nil {
 		app.logger.Error("suggestions patch failed", "err", err)
 	}
 }
@@ -83,6 +89,13 @@ func (app *application) getSuggestions(w http.ResponseWriter, r *http.Request) {
 func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
 	app.template.InderRenderer(dataTemplate).Render(r.Context(), w) // <-- perfection ( ˘͈ ᵕ ˘͈♡)
+}
+
+func (app *application) notFound(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotFound)
+	if err := app.template.NotFoundRenderer(app.newTemplateData(r)).Render(r.Context(), w); err != nil {
+		app.logger.Error("not found page render failed", "err", err)
+	}
 }
 
 func (app *application) getLogin(w http.ResponseWriter, r *http.Request) {
@@ -115,13 +128,7 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Name), "Name", "*Name cant be empty!")
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Password), "Password", "*Password cant be empty!")
 	if !signupForm.IsValid() {
-		errData, err := json.Marshal(signupForm.FieldErrors)
-		if err != nil {
-			app.serverError(w, r, err)
-			return
-		}
-		sse := datastar.NewSSE(w, r)
-		sse.PatchSignals(errData)
+		app.patchFieldErrors(w, r, signupForm.FieldErrors)
 		return
 	}
 	if err := signupForm.CheckFieldWithErr(func() (bool, error) {
@@ -132,13 +139,7 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !signupForm.IsValid() {
-		errData, err := json.Marshal(signupForm.FieldErrors)
-		if err != nil {
-			app.serverError(w, r, err)
-			return
-		}
-		sse := datastar.NewSSE(w, r)
-		sse.PatchSignals(errData)
+		app.patchFieldErrors(w, r, signupForm.FieldErrors)
 		return
 	}
 	// after validation
@@ -167,7 +168,6 @@ type userLoginForm struct {
 
 func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 	loginForm := &userLoginForm{}
-	data := &db.LoginUserRow{}
 	if err := app.decodeForm(r, loginForm); err != nil {
 		app.clientError(w, http.StatusUnprocessableEntity)
 		return
@@ -176,45 +176,30 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 	loginForm.CheckField(loginForm.Matches(loginForm.Email, validator.EmailRx), "Email", "*Email address not valid!")
 	loginForm.CheckField(loginForm.NotBlank(loginForm.Password), "Password", "*Password cant be empty")
 	if !loginForm.IsValid() {
-		errData, err := json.Marshal(loginForm.FieldErrors)
-		if err != nil {
-			app.serverError(w, r, err)
-			return
-		}
-		sse := datastar.NewSSE(w, r)
-		sse.PatchSignals(errData)
+		app.patchFieldErrors(w, r, loginForm.FieldErrors)
 		return
 	}
-	if err := loginForm.CheckFieldWithErr(func() (bool, error) {
-		user, err := app.queries.LoginUser(r.Context(), loginForm.Email)
-		if err != nil {
-			return false, err
-		}
-		if strings.Compare(user.Password, loginForm.Password) == 0 {
-			data = &user
-			return true, nil
-		}
-		return false, nil
-	}, "Password", "password incorrect!"); err != nil {
+
+	user, err := app.queries.LoginUser(r.Context(), loginForm.Email)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		loginForm.AddFieldError("Email", "*Email not found!")
+	case err != nil:
 		app.serverError(w, r, err)
 		return
+	case user.Password != loginForm.Password:
+		loginForm.AddFieldError("Password", "password incorrect!")
 	}
 	if !loginForm.IsValid() {
-		errData, err := json.Marshal(loginForm.FieldErrors)
-		if err != nil {
-			app.serverError(w, r, err)
-			return
-		}
-		sse := datastar.NewSSE(w, r)
-		sse.PatchSignals(errData)
+		app.patchFieldErrors(w, r, loginForm.FieldErrors)
 		return
 	}
-	err := app.sessionManager.RenewToken(r.Context())
-	if err != nil {
+
+	if err := app.sessionManager.RenewToken(r.Context()); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	app.sessionManager.Put(r.Context(), "authenticatedUserID", data.Uid)
-	app.sessionManager.Put(r.Context(), "authenticatedUserName", data.Name)
+	app.sessionManager.Put(r.Context(), "authenticatedUserID", user.Uid)
+	app.sessionManager.Put(r.Context(), "authenticatedUserName", user.Name)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

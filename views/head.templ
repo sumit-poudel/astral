@@ -1,6 +1,6 @@
-package templates
+package views
 
-templ Head(title string) {
+templ (temp *Tempalate) Head(title string) {
 	<head>
 		<title>{ title }</title>
 		<link href="/static/boiler.css" rel="stylesheet"/>

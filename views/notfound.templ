@@ -1,0 +1,28 @@
+package views
+
+import "github.com/sumit-poudel/astral/cmd/web/model"
+
+templ (temp *Tempalate) notFound() {
+	<div class="flex min-h-[60vh] flex-col items-center justify-center px-8 py-16 text-center">
+		<div class="font-mono text-8xl font-bold text-foreground">404</div>
+		<div class="mt-4 text-2xl font-semibold">This page went missing</div>
+		<p class="mt-2 max-w-md font-light text-foreground-muted">
+			The link may be broken, or the page may have been removed. Let's get you back to the good stuff.
+		</p>
+		<a
+			href="/"
+			class="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-secondary-foreground"
+		>
+			back to astral
+		</a>
+	</div>
+}
+
+templ (temp *Tempalate) NotFoundRenderer(dataTemplate model.TemplateData) {
+	<html>
+		@temp.Head("404 - Astral")
+		<body>
+			@temp.notFound()
+		</body>
+	</html>
+}

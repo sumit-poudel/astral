@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"runtime/debug"
 
+	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/cmd/web/model"
 )
 
@@ -18,7 +20,7 @@ func (app *application) serverError(w http.ResponseWriter, r *http.Request, err 
 		trace  = string(debug.Stack())
 	)
 	app.logger.Error(err.Error(), "URL", uri, "method", method, "trace", trace)
-	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+	app.clientError(w, http.StatusInternalServerError)
 }
 
 func (app *application) decodeForm(r *http.Request, dest any) (err error) {
@@ -29,6 +31,19 @@ func (app *application) decodeForm(r *http.Request, dest any) (err error) {
 		return err
 	}
 	return nil
+}
+
+func (app *application) patchFieldErrors(w http.ResponseWriter, r *http.Request, fieldErrors map[string]string) {
+	errData, err := json.Marshal(fieldErrors)
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	sse := datastar.NewSSE(w, r)
+	if err := sse.PatchSignals(errData); err != nil {
+		app.logger.Error("failed to patch field errors", "err", err)
+	}
 }
 
 func (app *application) newTemplateData(r *http.Request) model.TemplateData {

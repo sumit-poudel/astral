@@ -9,10 +9,9 @@ package views
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/sumit-poudel/astral/views/templates"
 import "github.com/sumit-poudel/astral/cmd/web/model"
 
-func index() templ.Component {
+func (temp *Tempalate) index() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -45,13 +44,13 @@ func index() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"flex flex-col\"><div class=\"text-xs bg-foreground-subtle p-1 px-3 rounded-full w-fit flex justify-center items-center gap-2 mb-4\"><div class=\"size-2 rounded-full bg-lime-600\"></div><div>Electric curated assets added this week</div></div><div class=\"text-6xl font-bold font-mono mb-4\">Original design straight<br>from the designer.</div><div class=\"font-light text-foreground-muted text-lg mb-8\">Buy logos, posters, icons and templates made by independent graphic<br>designers, or list your own work and get paid for it.</div><div class=\"relative text-foreground-muted text-sm bg-primary-foreground flex items-center border-2 p-1 pl-4 gap-4 rounded-full border-border mb-4 w-full max-w-3/5\" data-signals=\"{search: '', suggestionOpen: false, dismissedQuery: '', searching: false}\" data-effect=\"$suggestionOpen = $search !== '' && $search !== $dismissedQuery\" data-on:click__outside=\"$dismissedQuery = $search\"><label for=\"search\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2\" stroke=\"currentColor\" class=\"size-5 text-inherit\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z\"></path></svg></label> <input class=\"flex-1 focus:outline-0\" id=\"search\" type=\"text\" data-bind:search data-indicator:searching data-on:input__debounce.200ms=\"@get('/suggestions')\" placeholder=\"Search logo, poster, icon sets, brandkits...\"> <button type=\"button\" aria-label=\"Clear search\" data-show=\"$search != ''\" data-on:click=\"$search = ''; $dismissedQuery = ''\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-6\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\"></path></svg></button> <button class=\"bg-secondary text-secondary-foreground text-xs p-3 px-6 rounded-full\">Search</button><div data-show=\"$suggestionOpen\" class=\"absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-lg\"><div data-show=\"$searching\" class=\"flex flex-col items-center justify-center gap-2 p-4\"><div class=\"flex items-center justify-center\"><svg class=\"animate-spin border-indigo-300\" xmlns=\"http://www.w3.org/2000/svg\" width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\"><circle cx=\"18\" cy=\"18\" r=\"17\" stroke=\"#4F46E5\" stroke-width=\"2\" stroke-dasharray=\"6 6\"></circle></svg></div><span class=\"text-black text-sm font-normal leading-snug\">Loading...</span></div><div id=\"search-suggestions\" data-show=\"!$searching\"></div></div></div><div class=\"capitalize flex gap-6 text-sm\"><div class=\"pill active-pill\">all categories</div><div class=\"pill\">logos</div><div class=\"pill\">templates</div><div class=\"pill\">illustrations</div><div class=\"pill\">fonts</div><div class=\"pill\">3d objects</div></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"flex flex-col\"><div class=\"text-xs bg-foreground-subtle p-1 px-3 rounded-full w-fit flex justify-center items-center gap-2 mb-4\"><div class=\"size-2 rounded-full bg-lime-600\"></div><div>Electric curated assets added this week</div></div><div class=\"text-6xl font-bold font-mono mb-4\">Original design straight<br>from the designer.</div><div class=\"font-light text-foreground-muted text-lg mb-8\">Buy logos, posters, icons and templates made by independent graphic<br>designers, or list your own work and get paid for it.</div><div class=\"relative text-foreground-muted text-sm bg-primary-foreground flex items-center border-2 p-1 pl-4 gap-4 rounded-full border-border mb-4 w-full max-w-3/5\" data-signals=\"{search: '', suggestionOpen: false, dismissedQuery: '', searching: false}\" data-effect=\"$suggestionOpen = $search !== '' && $search !== $dismissedQuery\" data-on:click__outside=\"$dismissedQuery = $search\"><label for=\"search\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2\" stroke=\"currentColor\" class=\"size-5 text-inherit\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z\"></path></svg></label> <input class=\"flex-1 focus:outline-0\" id=\"search\" type=\"text\" data-bind:search data-indicator:searching data-on:input__debounce.200ms=\"@query('/suggestions')\" placeholder=\"Search logo, poster, icon sets, brandkits...\"> <button type=\"button\" aria-label=\"Clear search\" data-show=\"$search != ''\" data-on:click=\"$search = ''; $dismissedQuery = ''\" style=\"display: none\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-6\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\"></path></svg></button> <button class=\"bg-secondary text-secondary-foreground text-xs p-3 px-6 rounded-full\">Search</button><div data-show=\"$suggestionOpen\" class=\"animate-dropdown absolute right-0 left-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-lg\" style=\"display: none\"><div data-show=\"$searching\" class=\"flex flex-col items-center justify-center gap-2 p-4\"><div class=\"flex items-center justify-center\"><svg class=\"animate-spin border-indigo-300\" xmlns=\"http://www.w3.org/2000/svg\" width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\"><circle cx=\"18\" cy=\"18\" r=\"17\" stroke=\"#4F46E5\" stroke-width=\"2\" stroke-dasharray=\"6 6\"></circle></svg></div><span class=\"text-black text-sm font-normal leading-snug\">Loading...</span></div><div id=\"search-suggestions\" data-show=\"!$searching\"></div></div></div><div class=\"capitalize flex gap-6 text-sm\"><div class=\"pill active-pill\">all categories</div><div class=\"pill\">logos</div><div class=\"pill\">templates</div><div class=\"pill\">illustrations</div><div class=\"pill\">fonts</div><div class=\"pill\">3d objects</div></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = templates.Container().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = temp.Container().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -77,7 +76,7 @@ func index() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = templates.Container().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = temp.Container().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -110,7 +109,7 @@ func (temp *Tempalate) InderRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templates.Head("index - Astral").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = temp.Head("index - Astral").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -118,15 +117,15 @@ func (temp *Tempalate) InderRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templates.NavBar(temp.getUserName(dataTemplate)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = temp.NavBar(dataTemplate).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = index().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = temp.index().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templates.Footer("2025").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = temp.Footer("2025").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

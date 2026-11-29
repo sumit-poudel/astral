@@ -1,13 +1,13 @@
 package views
 
-import "github.com/sumit-poudel/astral/views/templates"
-
-templ signup() {
+templ (temp *Tempalate) signup() {
 	<div class="flex h-screen w-screen shrink-0">
 		<div class="bg-secondary-darker flex-1 p-10 box-border flex flex-col justify-between h-full text-secondary-foreground">
 			<div class="flex justify-between">
 				<div class="flex gap-2 items-end">
-					<h1 class="text-2xl font-extrabold ">Astral</h1>
+					<a href="/">
+						<h1 class="text-2xl font-extrabold ">Astral</h1>
+					</a>
 					<div class="uppercase p-1 px-2 rounded-full text-tiny font-light w-fit h-fit shadow-2xs bg-secondary-darker-hover">creative exchange</div>
 				</div>
 				<div class="flex justify-center items-center gap-2">
@@ -72,8 +72,13 @@ templ signup() {
 				<div></div>
 				<form
 					class="mt-6 flex flex-col gap-5"
-					data-signals="{Name:'', Email:'', Password:''}"
+					data-signals="{Name:'', Email:'', Password:'', serverError: '', passType1: 'password', passType2: 'password'}"
 				>
+					<div
+						data-show="$serverError"
+						data-text="$serverError"
+						class="rounded-2xl border border-error bg-error/10 p-3 text-sm text-error"
+					></div>
 					<div class="flex flex-col gap-2">
 						<div>
 							<label for="name" class="text-sm text-primary tracking-wide">Legal or Studio Name</label>
@@ -93,9 +98,41 @@ templ signup() {
 							<label for="password" class="text-sm text-primary tracking-wide">Password</label>
 							<span class="text-secondary-darker" data-show="$Password != ''" data-text="$Password"></span>
 						</div>
-						<input type="text" name="password" id="password" placeholder="Enter your password" class="border bg-surface-subtle border-border-button shadow rounded-full p-3 pl-6 focus:outline-none focus:ring-2 focus:ring-secondary-darker focus:border-transparent"/>
+						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex justify-center items-center p-3 ">
+							<input data-attr:type="$passType1" data-bind="password" name="password" id="password" placeholder="Enter your password" class="pl-6 focus:outline-none  focus:border-transparent flex-1"/>
+							<div data-on:click="$passType1='text'" data-show="$passType1=='password'" class="hover:cursor-pointer">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+									<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"></path>
+									<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
+								</svg>
+							</div>
+							<div data-on:click="$passType1='password'" data-show="$passType1=='text'" class="hover:cursor-pointer">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+									<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"></path>
+								</svg>
+							</div>
+						</div>
 					</div>
-					<button data-on:click="@post('/signup', {contentType: 'form'})" class="bg-primary text-secondary-foreground font-semibold py-3 rounded-full">Create Astral Account</button>
+					<div class="flex flex-col gap-2">
+						<div>
+							<label for="repeat-password" class="text-sm text-primary tracking-wide">Repeat Password</label>
+						</div>
+						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex justify-center items-center p-3 ">
+							<input data-attr:type="$passType2" data-bind="repeatPassword" name="repeat-password" id="repeat-password" placeholder="Enter your password again!" class="pl-6 focus:outline-none  focus:border-transparent flex-1"/>
+							<div data-on:click="$passType2='text'" data-show="$passType2=='password'" class="hover:cursor-pointer">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+									<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"></path>
+									<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
+								</svg>
+							</div>
+							<div data-on:click="$passType2='password'" data-show="$passType2=='text'" class="hover:cursor-pointer">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+									<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"></path>
+								</svg>
+							</div>
+						</div>
+					</div>
+					<button data-attr:disabled="$password != $repeatPassword" data-on:click="$serverError = ''; @post('/signup', {contentType: 'form'})" class="bg-primary disabled:bg-primary-muted text-secondary-foreground font-semibold py-3 rounded-full hover:cursor-pointer">Create Astral Account</button>
 				</form>
 				<div class="text-center mt-8 text-sm font-light">Already registered? <a class="text-secondary-darker font-normal" href="/login">Sign in</a></div>
 				<div class="mt-10 pt-8 border-t border-border flex w-full">
@@ -113,9 +150,9 @@ templ signup() {
 
 templ (temp *Tempalate) SignupRenderer() {
 	<html>
-		@templates.Head("login - Astral")
+		@temp.Head("login - Astral")
 		<body>
-			@signup()
+			@temp.signup()
 		</body>
 	</html>
 }
