@@ -59,7 +59,7 @@ func (temp *Tempalate) NavBar(dataTemplate model.TemplateData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div data-show=\"$dropdown == true\" style=\"display: none\" class=\"absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2\"><a href=\"/profile\" class=\"px-4 py-2 text-sm text-foreground hover:bg-surface-muted\">Profile</a><div class=\"px-4 py-2 text-sm text-foreground hover:bg-surface-muted hover:cursor-pointer\" data-on:click=\"@post('/logout')\">Logout</div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div data-show=\"$dropdown == true\" style=\"display: none\" class=\"absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2\"><a href=\"/profile\" class=\"px-4 py-2 text-sm text-foreground hover:bg-surface-muted\">Profile</a> <a href=\"/upload\" class=\"px-4 py-2 text-sm text-foreground hover:bg-surface-muted\">Upload</a><div class=\"px-4 py-2 text-sm text-foreground hover:bg-surface-muted hover:cursor-pointer\" data-on:click=\"@post('/logout')\">Logout</div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -22,6 +22,11 @@ func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+func (app *application) getUpload(w http.ResponseWriter, r *http.Request) {
+	dataTemplate := app.newTemplateData(r)
+	app.template.UploadRenderer(dataTemplate).Render(r.Context(), w)
+}
+
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
 	app.serverError(w, r, errors.New("test test"))
 }
