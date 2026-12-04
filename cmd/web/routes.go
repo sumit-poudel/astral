@@ -24,6 +24,7 @@ func (app *application) router() http.Handler {
 	protected := dynamic.Append(app.requireAuthentication)
 	mux.Handle("POST /logout", protected.ThenFunc(app.logOut))
 	mux.Handle("GET /upload", protected.ThenFunc(app.getUpload))
+	mux.Handle("POST /upload", protected.ThenFunc(app.postUpload))
 
 	// wildcard fallback: anything not matched above is a 404
 	mux.Handle("/", dynamic.ThenFunc(app.notFound))

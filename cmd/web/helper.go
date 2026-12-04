@@ -33,6 +33,16 @@ func (app *application) decodeForm(r *http.Request, dest any) (err error) {
 	return nil
 }
 
+func (app *application) decodeMultipartForm(r *http.Request, dest any) (err error) {
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		return err
+	}
+	if err := app.formDecoder.Decode(dest, r.PostForm); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (app *application) patchFieldErrors(w http.ResponseWriter, r *http.Request, fieldErrors map[string]string) {
 	errData, err := json.Marshal(fieldErrors)
 	if err != nil {

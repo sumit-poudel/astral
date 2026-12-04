@@ -2,6 +2,23 @@ package views
 
 import "github.com/sumit-poudel/astral/cmd/web/model"
 
+templ (temp *Tempalate) Container() {
+	<div class="border-b-2 border-border">
+		<div class="max-w-7xl mx-auto py-12 px-8">
+			{ children... }
+		</div>
+	</div>
+}
+
+templ (temp *Tempalate) Head(title string) {
+	<head>
+		<title>{ title }</title>
+		<link href="/static/boiler.css" rel="stylesheet"/>
+		<link href="/static/styles.css" rel="stylesheet"/>
+		<script type="module" src="/static/datastar.js"></script>
+	</head>
+}
+
 templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 	<header class="sticky top-0 z-50 border-b-2 border-border bg-surface">
 		<div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
@@ -59,4 +76,68 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 			</div>
 		</div>
 	</header>
+}
+
+templ (temp *Tempalate) Footer(year string) {
+	<footer class="w-full mx-auto max-w-7xl py-12 px-8">
+		@temp.Container() {
+			<div class="flex w-full justify-between">
+				<div>
+					<div class="flex gap-2 items-center">
+						<img
+							class="size-4"
+							src="/static/assets/logo.svg"
+							alt="Astral logo"
+						/>
+						<span class="text-2xl font-semibold">Astral</span>
+					</div>
+					<p class="font-light text-foreground">
+						The premier marketplace for independent graphic
+						<br/>
+						designers, typographers, and visual artists. Made for
+						<br/>
+						creators, powered by direct support.
+					</p>
+				</div>
+				<div>
+					<div class="uppercase mb-3 font-semibold text-sm">marketplace</div>
+					<div class="capitalize flex flex-col gap-2 font-light text-foreground text-sm">
+						<div>logo & marks</div>
+						<div>vector poster</div>
+						<div>typefaces</div>
+						<div>icon systems</div>
+						<div>figma kits</div>
+					</div>
+				</div>
+				<div>
+					<div class="uppercase mb-3 font-semibold text-sm">creators</div>
+					<div class="capitalize flex flex-col gap-2 font-light text-foreground text-sm">
+						<div>seller handbook</div>
+						<div>licensing guide</div>
+						<div>community forum</div>
+						<div>apply to curate</div>
+					</div>
+				</div>
+				<div>
+					<div class="uppercase mb-3 font-semibold text-sm">company</div>
+					<div class="capitalize flex flex-col gap-2 font-light text-foreground text-sm">
+						<div>about astral</div>
+						<div>journal</div>
+						<div>privacy policy</div>
+						<div>terms of service</div>
+					</div>
+				</div>
+			</div>
+		}
+		<div class="flex text-foreground-muted py-6 text-sm">
+			<div class="flex-1">
+				<p>&copy { year } Astral Platform Inc. All design assets retain original creators copyrights.</p>
+			</div>
+			<div class="flex gap-6 capitalize">
+				<a href="https://x.com/sum_itpoudel">twitter (X)</a>
+				<a href="https://www.instagram.com/super.user.d0/">instagram</a>
+				<a href="https://github.com/sumit-poudel">github</a>
+			</div>
+		</div>
+	</footer>
 }

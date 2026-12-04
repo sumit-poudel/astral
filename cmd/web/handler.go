@@ -27,6 +27,22 @@ func (app *application) getUpload(w http.ResponseWriter, r *http.Request) {
 	app.template.UploadRenderer(dataTemplate).Render(r.Context(), w)
 }
 
+type uploadForm struct {
+	Name     string `form:"name"`
+	Category string `form:"category"`
+	Price    int    `form:"price"`
+}
+
+func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
+	uploadForm := &uploadForm{}
+	if err := app.decodeMultipartForm(r, uploadForm); err != nil {
+		app.clientError(w, http.StatusUnprocessableEntity)
+		return
+	}
+	app.logger.Debug("upload form data", "name", uploadForm.Name, "category", uploadForm.Category, "price", uploadForm.Price)
+	w.Write([]byte(uploadForm.Name))
+}
+
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
 	app.serverError(w, r, errors.New("test test"))
 }
