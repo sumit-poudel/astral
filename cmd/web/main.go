@@ -30,7 +30,6 @@ type application struct {
 }
 
 func main() {
-
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelDebug,
 	}))
@@ -41,7 +40,6 @@ func main() {
 	dsn := os.Getenv("GOOSE_DBSTRING")
 
 	pool, err := openDB(dsn)
-
 	if err != nil {
 		logger.Error("Unable to connect to database: ", slog.String("pg", err.Error()))
 		os.Exit(1)
@@ -63,8 +61,12 @@ func main() {
 		queries:        db.New(pool),
 		sessionManager: sessionManager,
 		formDecoder:    form.NewDecoder(),
-		bucket:         &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) { o.UsePathStyle = true })},
-		template:       views.NewTemplate(),
+		bucket: &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) {
+			o.UsePathStyle = true
+			o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+			o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
+		})},
+		template: views.NewTemplate(),
 	}
 	srv := &http.Server{
 		ReadTimeout:       10 * time.Second,
