@@ -1,6 +1,7 @@
 package validator
 
 import (
+	"mime/multipart"
 	"regexp"
 	"strings"
 )
@@ -56,4 +57,16 @@ func (v *Validator) IsEquals(value1 string, value2 string) bool {
 		return true
 	}
 	return false
+}
+
+func (v *Validator) ValidateUploadFile(fileHeader *multipart.FileHeader) bool {
+	if fileHeader.Size > MAX_UPLOAD_SIZE {
+		return false
+	}
+	switch fileHeader.Header.Get("Content-Type") {
+	case "image/jpeg", "image/jpg", "image/png":
+		return true
+	default:
+		return false
+	}
 }

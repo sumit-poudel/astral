@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -28,15 +29,46 @@ func (app *application) getUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 type uploadForm struct {
-	Name     string `form:"name"`
-	Category string `form:"category"`
-	Price    int    `form:"price"`
+	Name                string `form:"name"`
+	Category            string `form:"category"`
+	Price               int    `form:"price"`
+	validator.Validator `form:"-"`
 }
 
 func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	uploadForm := &uploadForm{}
 	if err := app.decodeMultipartForm(r, uploadForm); err != nil {
 		app.clientError(w, http.StatusUnprocessableEntity)
+		return
+	}
+	cover, coverHeader, coverErr := r.FormFile("cover")
+	if coverErr != nil {
+		app.clientError(w, http.StatusUnprocessableEntity)
+		return
+	}
+	defer cover.Close()
+	product, productHeader, productErr := r.FormFile("product")
+	if productErr != nil {
+		app.clientError(w, http.StatusUnprocessableEntity)
+		return
+	}
+	defer product.Close()
+	uploadForm.CheckField(uploadForm.ValidateUploadFile(coverHeader), "cover", "*Cover file must be a valid image file (JPEG, PNG) and less than 5MB in size.")
+	uploadForm.CheckField(uploadForm.ValidateUploadFile(productHeader), "product", "*Product file must be a valid image file (JPEG, PNG) and less than 5MB in size.")
+	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Name), "name", "*Name cannot be empty.")
+	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Category), "category", "*Category cannot be empty.")
+	uploadForm.CheckField(uploadForm.Price > 0, "price", "*Price must be greater than zero.")
+	if !uploadForm.IsValid() {
+		app.patchFieldErrors(w, r, uploadForm.FieldErrors)
+		return
+	}
+
+	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), "cover_"+uploadForm.Name, cover); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), uploadForm.Name, product); err != nil {
+		app.serverError(w, r, err)
 		return
 	}
 	app.logger.Debug("upload form data", "name", uploadForm.Name, "category", uploadForm.Category, "price", uploadForm.Price)
@@ -203,11 +235,13 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 
 	user, err := app.queries.LoginUser(r.Context(), loginForm.Email)
 	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		loginForm.AddFieldError("Email", "*Email not found!")
 	case err != nil:
-		app.serverError(w, r, err)
-		return
+		if errors.Is(err, pgx.ErrNoRows) {
+			loginForm.AddFieldError("Email", "*Email not found!")
+		} else {
+			app.serverError(w, r, err)
+			return
+		}
 	case user.Password != loginForm.Password:
 		loginForm.AddFieldError("Password", "password incorrect!")
 	}

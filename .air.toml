@@ -54,10 +54,10 @@ time = false
 clean_on_exit = false
 
 [proxy]
-app_port = 8090
+app_port = 8080
 app_start_timeout = 0
 enabled = true
-proxy_port = 9090
+proxy_port = 8090
 
 [screen]
 clear_on_rebuild = false

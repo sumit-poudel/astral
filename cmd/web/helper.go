@@ -7,6 +7,7 @@ import (
 
 	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/cmd/web/model"
+	"github.com/sumit-poudel/astral/internal/validator"
 )
 
 func (app *application) clientError(w http.ResponseWriter, code int) {
@@ -34,7 +35,7 @@ func (app *application) decodeForm(r *http.Request, dest any) (err error) {
 }
 
 func (app *application) decodeMultipartForm(r *http.Request, dest any) (err error) {
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
+	if err := r.ParseMultipartForm(validator.MAX_FORM_SIZE); err != nil {
 		return err
 	}
 	if err := app.formDecoder.Decode(dest, r.PostForm); err != nil {

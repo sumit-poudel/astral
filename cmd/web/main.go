@@ -9,9 +9,13 @@ import (
 
 	"github.com/alexedwards/scs/pgxstore"
 	"github.com/alexedwards/scs/v2"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/go-playground/form"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
+	"github.com/sumit-poudel/astral/internal/bucket"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/views"
 )
@@ -21,6 +25,7 @@ type application struct {
 	queries        *db.Queries
 	sessionManager *scs.SessionManager
 	formDecoder    *form.Decoder
+	bucket         bucket.BucketModelInterface
 	template       *views.Tempalate
 }
 
@@ -43,6 +48,12 @@ func main() {
 	}
 	defer pool.Close()
 
+	sdkConfig, err := getSDKConfig()
+	if err != nil {
+		logger.Error("Unable to get AWS SDK client: ", slog.String("aws", err.Error()))
+		os.Exit(1)
+	}
+
 	sessionManager := scs.New()
 	sessionManager.Lifetime = 24 * time.Hour
 	sessionManager.Store = pgxstore.New(pool)
@@ -52,12 +63,15 @@ func main() {
 		queries:        db.New(pool),
 		sessionManager: sessionManager,
 		formDecoder:    form.NewDecoder(),
+		bucket:         &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) { o.UsePathStyle = true })},
 		template:       views.NewTemplate(),
 	}
 	srv := &http.Server{
-		Handler:  app.router(),
-		ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelError),
-		Addr:     ":8090",
+		ReadTimeout:       10 * time.Second,
+		ReadHeaderTimeout: 10 * time.Second,
+		Handler:           app.router(),
+		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
+		Addr:              ":8080",
 	}
 	logger.Info("Striting server at ", slog.String("port", ":8090"))
 	if err := srv.ListenAndServe(); err != nil {
@@ -67,7 +81,7 @@ func main() {
 }
 
 func openDB(dns string) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.New(context.Background(), dns)
+	pool, err := pgxpool.New(context.TODO(), dns)
 	if err != nil {
 		return nil, err
 	}
@@ -75,4 +89,12 @@ func openDB(dns string) (*pgxpool.Pool, error) {
 		return nil, err
 	}
 	return pool, err
+}
+
+func getSDKConfig() (aws.Config, error) {
+	sdkConfig, err := config.LoadDefaultConfig(context.TODO(), config.WithRegion(os.Getenv("AWS_REGION")))
+	if err != nil {
+		return sdkConfig, err
+	}
+	return sdkConfig, nil
 }
