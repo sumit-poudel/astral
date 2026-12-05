@@ -63,11 +63,11 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), "cover_"+uploadForm.Name, cover); err != nil {
+	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), "cover_"+uploadForm.Name, coverHeader.Header.Get("Content-Type"), cover); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), uploadForm.Name, product); err != nil {
+	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), uploadForm.Name, coverHeader.Header.Get("Content-Type"), product); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
