@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"runtime/debug"
+	"strings"
 
 	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/cmd/web/model"
+	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/internal/validator"
 )
 
@@ -34,7 +36,11 @@ func (app *application) decodeForm(r *http.Request, dest any) (err error) {
 	return nil
 }
 
-func (app *application) decodeMultipartForm(r *http.Request, dest any) (err error) {
+func (app *application) decodeMultipartForm(w http.ResponseWriter, r *http.Request, dest any) (err error) {
+	if r.ContentLength > validator.MAX_FORM_SIZE {
+		return &http.MaxBytesError{Limit: validator.MAX_FORM_SIZE}
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, validator.MAX_FORM_SIZE)
 	if err := r.ParseMultipartForm(validator.MAX_FORM_SIZE); err != nil {
 		return err
 	}
@@ -60,7 +66,9 @@ func (app *application) patchFieldErrors(w http.ResponseWriter, r *http.Request,
 func (app *application) newTemplateData(r *http.Request) model.TemplateData {
 	if app.isAuthenticated(r) {
 		return model.TemplateData{
-			UserName:        r.Context().Value(userNameConkextKey).(string),
+			UserName:        r.Context().Value(userNameContextKey).(string),
+			UserID:          r.Context().Value(userIdContextKey).(int32),
+			Products:        []db.Product{},
 			IsAuthenticated: true,
 		}
 	}
@@ -75,4 +83,13 @@ func (app *application) isAuthenticated(r *http.Request) bool {
 		return false
 	}
 	return isAuthenticated
+}
+
+func (app *application) parseFileName(fileName string) string {
+	trimmed := strings.TrimSpace(fileName)
+	return strings.ReplaceAll(trimmed, " ", "_")
+}
+
+func (app *application) trimString(str string) string {
+	return strings.TrimSpace(str)
 }

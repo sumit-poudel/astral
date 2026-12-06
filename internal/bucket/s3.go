@@ -1,18 +1,16 @@
 package bucket
 
 import (
-	"bytes"
 	"context"
-	"io"
 	"mime/multipart"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 type BucketModelInterface interface {
 	UploadFile(ctx context.Context, bucketName string, key string, contentType string, file multipart.File) error
+	DeleteFile(ctx context.Context, bucketName string, key string) error
 }
 
 type BucketModel struct {
@@ -20,16 +18,21 @@ type BucketModel struct {
 }
 
 func (b *BucketModel) UploadFile(ctx context.Context, bucketName string, key string, contentType string, file multipart.File) error {
-	fileBytes, err := io.ReadAll(file)
-	if err != nil {
-		return err
-	}
-	if _, err = b.S3Client.PutObject(ctx, &s3.PutObjectInput{
+	if _, err := b.S3Client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(bucketName),
 		Key:         aws.String(key),
-		Body:        bytes.NewReader(fileBytes),
+		Body:        file,
 		ContentType: aws.String(contentType),
-		ACL:         types.ObjectCannedACLPublicRead,
+	}); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (b *BucketModel) DeleteFile(ctx context.Context, bucketName string, key string) error {
+	if _, err := b.S3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: aws.String(bucketName),
+		Key:    aws.String(key),
 	}); err != nil {
 		return err
 	}

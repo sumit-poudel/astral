@@ -18,6 +18,7 @@ func (v *Validator) IsValid() bool {
 }
 
 var EmailRx = regexp.MustCompile("^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
+var NameRx = regexp.MustCompile("^[a-zA-Z0-9 ]+$")
 
 func (v *Validator) AddFieldError(key, message string) {
 	if v.FieldErrors == nil {
@@ -31,6 +32,9 @@ func (v *Validator) AddFieldError(key, message string) {
 
 func (v *Validator) CheckField(ok bool, key, message string) {
 	if !ok {
+		if strings.Contains(key, "error") {
+
+		}
 		v.AddFieldError(key, message)
 	}
 }

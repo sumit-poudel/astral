@@ -21,8 +21,8 @@ func (app *application) authenticate(next http.Handler) http.Handler {
 		}
 		if exists {
 			ctx := context.WithValue(r.Context(), isAuthenticatedContextKey, true)
-			ctx = context.WithValue(ctx, userIdConkextKey, id)
-			ctx = context.WithValue(ctx, userNameConkextKey, name)
+			ctx = context.WithValue(ctx, userIdContextKey, id)
+			ctx = context.WithValue(ctx, userNameContextKey, name)
 			r = r.WithContext(ctx)
 		}
 		next.ServeHTTP(w, r)

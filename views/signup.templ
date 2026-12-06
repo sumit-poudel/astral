@@ -132,7 +132,7 @@ templ (temp *Tempalate) signup() {
 							</div>
 						</div>
 					</div>
-					<button data-attr:disabled="$password != $repeatPassword" data-on:click="$serverError = ''; @post('/signup', {contentType: 'form'})" class="bg-primary disabled:bg-primary-muted text-secondary-foreground font-semibold py-3 rounded-full hover:cursor-pointer">Create Astral Account</button>
+					<button data-attr:disabled="$password != $repeatPassword" data-on:click="$Name = ''; $Email = ''; $Password = ''; $serverError = ''; @post('/signup', {contentType: 'form'})" class="bg-primary disabled:bg-primary-muted text-secondary-foreground font-semibold py-3 rounded-full hover:cursor-pointer">Create Astral Account</button>
 				</form>
 				<div class="text-center mt-8 text-sm font-light">Already registered? <a class="text-secondary-darker font-normal" href="/login">Sign in</a></div>
 				<div class="mt-10 pt-8 border-t border-border flex w-full">

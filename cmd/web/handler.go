@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"fmt"
+	"math"
 	"net/http"
 	"os"
 	"strings"
@@ -30,14 +32,20 @@ func (app *application) getUpload(w http.ResponseWriter, r *http.Request) {
 
 type uploadForm struct {
 	Name                string `form:"name"`
+	Description         string `form:"description"`
 	Category            string `form:"category"`
 	Price               int    `form:"price"`
 	validator.Validator `form:"-"`
 }
 
 func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
+	dataTemplate := app.newTemplateData(r)
 	uploadForm := &uploadForm{}
-	if err := app.decodeMultipartForm(r, uploadForm); err != nil {
+	if err := app.decodeMultipartForm(w, r, uploadForm); err != nil {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			app.clientError(w, http.StatusRequestEntityTooLarge)
+			return
+		}
 		app.clientError(w, http.StatusUnprocessableEntity)
 		return
 	}
@@ -57,22 +65,58 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	uploadForm.CheckField(uploadForm.ValidateUploadFile(productHeader), "product", "*Product file must be a valid image file (JPEG, PNG) and less than 5MB in size.")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Name), "name", "*Name cannot be empty.")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Category), "category", "*Category cannot be empty.")
-	uploadForm.CheckField(uploadForm.Price > 0, "price", "*Price must be greater than zero.")
+	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Description), "description", "*Description cannot be empty.")
+	uploadForm.CheckField(uploadForm.Matches(uploadForm.Name, validator.NameRx), "name", "*Name must contain only letters, numbers, and spaces.")
+	uploadForm.CheckField(uploadForm.Price >= 0 && uploadForm.Price <= math.MaxInt32, "price", "*Price must be greater than or equal to zero.")
 	if !uploadForm.IsValid() {
 		app.patchFieldErrors(w, r, uploadForm.FieldErrors)
 		return
 	}
 
-	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), "cover_"+uploadForm.Name, coverHeader.Header.Get("Content-Type"), cover); err != nil {
+	productName := app.trimString(uploadForm.Name)
+	if err := uploadForm.CheckFieldWithErr(func() (bool, error) {
+		taken, err := app.queries.ProductNameTaken(r.Context(), db.ProductNameTakenParams{
+			Pname:    productName,
+			SellerID: dataTemplate.UserID,
+		})
+		return !taken, err
+	}, "name", "*Product name already exists."); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	if err := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET"), uploadForm.Name, coverHeader.Header.Get("Content-Type"), product); err != nil {
-		app.serverError(w, r, err)
+	if !uploadForm.IsValid() {
+		app.patchFieldErrors(w, r, uploadForm.FieldErrors)
 		return
 	}
-	app.logger.Debug("upload form data", "name", uploadForm.Name, "category", uploadForm.Category, "price", uploadForm.Price)
-	w.Write([]byte(uploadForm.Name))
+
+	bucketKey := fmt.Sprintf("%d/%s", dataTemplate.UserID, productName)
+	if coverErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey), coverHeader.Header.Get("Content-Type"), cover); coverErr != nil {
+		app.serverError(w, r, coverErr)
+		return
+	}
+	if productErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PRIVATE"), app.parseFileName(bucketKey), productHeader.Header.Get("Content-Type"), product); productErr != nil {
+		rollBackErr := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey))
+		if rollBackErr != nil {
+			app.logger.Error("failed to rollback cover upload", "err", rollBackErr)
+		}
+		app.serverError(w, r, productErr)
+		return
+	}
+	relativeCoverPath := fmt.Sprintf("%s/%s/%s", os.Getenv("AWS_ENDPOINT_URL_S3"), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey))
+	relativeProductPath := fmt.Sprintf("%s/%s/%s", os.Getenv("AWS_ENDPOINT_URL_S3"), os.Getenv("S3_BUCKET_PRIVATE"), app.parseFileName(bucketKey))
+	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: relativeProductPath, Cover: relativeCoverPath, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.UserID, Price: int32(uploadForm.Price)}); insertErr != nil {
+		rollBackErr1 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey))
+		if rollBackErr1 != nil {
+			app.logger.Error("failed to rollback cover upload", "err", rollBackErr1)
+		}
+		rollBackErr2 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PRIVATE"), app.parseFileName(bucketKey))
+		if rollBackErr2 != nil {
+			app.logger.Error("failed to rollback product upload", "err", rollBackErr2)
+		}
+		app.serverError(w, r, insertErr)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
@@ -141,6 +185,13 @@ func (app *application) getSuggestions(w http.ResponseWriter, r *http.Request) {
 // best shit i can think of rn...
 func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
+	products, err := app.queries.GetProduct(r.Context(), db.GetProductParams{Limit: 10, Offset: 0})
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	app.logger.Debug("products fetched", "count", len(products))
+	dataTemplate.Products = products
 	app.template.InderRenderer(dataTemplate).Render(r.Context(), w) // <-- perfection ( ˘͈ ᵕ ˘͈♡)
 }
 
@@ -179,6 +230,7 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Email), "Email", "*Email cant be empty!")
 	signupForm.CheckField(signupForm.Matches(signupForm.Email, validator.EmailRx), "Email", "*Email address not valid!")
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Name), "Name", "*Name cant be empty!")
+	signupForm.CheckField(signupForm.Matches(signupForm.Name, validator.NameRx), "Name", "*Name must contain only letters, numbers, and spaces!")
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Password), "Password", "*Password cant be empty!")
 	if !signupForm.IsValid() {
 		app.patchFieldErrors(w, r, signupForm.FieldErrors)

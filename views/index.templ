@@ -2,7 +2,7 @@ package views
 
 import "github.com/sumit-poudel/astral/cmd/web/model"
 
-templ (temp *Tempalate) index() {
+templ (temp *Tempalate) index(dataTemplate model.TemplateData) {
 	<div>
 		<section>
 			@temp.Container() {
@@ -85,7 +85,29 @@ templ (temp *Tempalate) index() {
 		<section>
 			@temp.Container() {
 				<div>
-					<div class="font-mono text-xl font-semibold">Fresh from designers</div>
+					<div class="flex justify-between">
+						<div>
+							<div class="font-mono text-xl font-semibold">Fresh from designers</div>
+							<div class="font-extralight">Hot from our creators!</div>
+						</div>
+						<div>See all ></div>
+					</div>
+					<div class="grid grid-cols-4 gap-6 my-6">
+						for _, product := range dataTemplate.Products {
+							<div class="flex flex-col gap-2 font-mono">
+								<div class="w-full h-50 rounded-2xl overflow-hidden">
+									<img src={ product.Cover } alt={ product.Cover } class="w-full h-full object-fill"/>
+								</div>
+								<div>
+									<div class="flex justify-center items-center">
+										<div class="font-medium capitalize flex-1 overflow-clip">{ product.Pname }</div>
+										<div class="text-sm font-semibold">NPR.{ product.Price }</div>
+									</div>
+									<div class="text-sm text-foreground-muted">{ product.Description }</div>
+								</div>
+							</div>
+						}
+					</div>
 				</div>
 				<div class="w-full p-12 rounded-2xl flex justify-center items-center hero-gradient">
 					<div class="flex-1 flex flex-col gap-2">
@@ -141,7 +163,7 @@ templ (temp *Tempalate) InderRenderer(dataTemplate model.TemplateData) {
 		@temp.Head("index - Astral")
 		<body>
 			@temp.NavBar(dataTemplate)
-			@temp.index()
+			@temp.index(dataTemplate)
 			@temp.Footer("2025")
 		</body>
 	</html>

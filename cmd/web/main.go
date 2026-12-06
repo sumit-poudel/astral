@@ -22,6 +22,7 @@ import (
 
 type application struct {
 	logger         *slog.Logger
+	pgxPool        *pgxpool.Pool
 	queries        *db.Queries
 	sessionManager *scs.SessionManager
 	formDecoder    *form.Decoder
@@ -58,6 +59,7 @@ func main() {
 
 	app := &application{
 		logger:         logger,
+		pgxPool:        pool,
 		queries:        db.New(pool),
 		sessionManager: sessionManager,
 		formDecoder:    form.NewDecoder(),

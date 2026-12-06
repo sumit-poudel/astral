@@ -105,7 +105,7 @@ templ (temp *Tempalate) login() {
 							</div>
 						</div>
 					</div>
-					<button data-on:click="$serverError = ''; @post('/login', {contentType: 'form'})" class="bg-primary text-secondary-foreground font-semibold py-3 rounded-full hover:cursor-pointer">Sign in to Astral </button>
+					<button data-on:click="$Email = ''; $Password = ''; $serverError = ''; @post('/login', {contentType: 'form'})" class="bg-primary text-secondary-foreground font-semibold py-3 rounded-full hover:cursor-pointer">Sign in to Astral </button>
 				</form>
 				<div class="text-center mt-10 text-sm font-light">New to Astral? <a class="text-secondary-darker font-normal" href="/signup">Create an account</a></div>
 				<div class="mt-10 pt-8 border-t border-border flex w-full">

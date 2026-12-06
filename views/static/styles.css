@@ -257,17 +257,8 @@
   .top-0 {
     top: 0px;
   }
-  .top-2 {
-    top: calc(var(--spacing) * 2);
-  }
-  .top-4 {
-    top: calc(var(--spacing) * 4);
-  }
   .top-20 {
     top: calc(var(--spacing) * 20);
-  }
-  .top-24 {
-    top: calc(var(--spacing) * 24);
   }
   .top-full {
     top: 100%;
@@ -341,6 +332,9 @@
   .flex {
     display: flex;
   }
+  .grid {
+    display: grid;
+  }
   .hidden {
     display: none;
   }
@@ -413,6 +407,12 @@
   .h-4 {
     height: calc(var(--spacing) * 4);
   }
+  .h-50 {
+    height: calc(var(--spacing) * 50);
+  }
+  .h-\[200px\] {
+    height: 200px;
+  }
   .h-fit {
     height: fit-content;
   }
@@ -454,6 +454,12 @@
   }
   .max-w-16 {
     max-width: calc(var(--spacing) * 16);
+  }
+  .max-w-75 {
+    max-width: calc(var(--spacing) * 75);
+  }
+  .max-w-\[300px\] {
+    max-width: 300px;
   }
   .max-w-md {
     max-width: var(--container-md);
@@ -506,6 +512,9 @@
   .resize-none {
     resize: none;
   }
+  .grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .flex-col {
     flex-direction: column;
   }
@@ -555,6 +564,9 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));
     margin-block-end: calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  .overflow-clip {
+    overflow: clip;
   }
   .overflow-hidden {
     overflow: hidden;
@@ -678,6 +690,15 @@
   }
   .stroke-secondary-darker {
     stroke: var(--color-secondary-darker);
+  }
+  .object-contain {
+    object-fit: contain;
+  }
+  .object-cover {
+    object-fit: cover;
+  }
+  .object-fill {
+    object-fit: fill;
   }
   .p-1 {
     padding: var(--spacing);
@@ -907,9 +928,6 @@
   .text-success {
     color: var(--color-success);
   }
-  .text-surface {
-    color: var(--color-surface);
-  }
   .text-tertiary {
     color: var(--color-tertiary);
   }
@@ -989,9 +1007,6 @@
   .focus\:outline-none:focus {
     --tw-outline-style: none;
     outline-style: none;
-  }
-  .disabled\:cursor-crosshair:disabled {
-    cursor: crosshair;
   }
   .disabled\:cursor-not-allowed:disabled {
     cursor: not-allowed;
