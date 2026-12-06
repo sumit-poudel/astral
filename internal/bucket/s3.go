@@ -19,7 +19,7 @@ type BucketModel struct {
 	S3Client *s3.Client
 }
 
-func (b *BucketModel) UploadFile(ctx context.Context, bucketName string, contentType, key string, file multipart.File) error {
+func (b *BucketModel) UploadFile(ctx context.Context, bucketName string, key string, contentType string, file multipart.File) error {
 	fileBytes, err := io.ReadAll(file)
 	if err != nil {
 		return err

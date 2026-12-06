@@ -63,8 +63,6 @@ func main() {
 		formDecoder:    form.NewDecoder(),
 		bucket: &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) {
 			o.UsePathStyle = true
-			o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
-			o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
 		})},
 		template: views.NewTemplate(),
 	}
