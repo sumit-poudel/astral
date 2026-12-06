@@ -66,7 +66,7 @@ func main() {
 		bucket: &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) {
 			o.UsePathStyle = true
 		})},
-		template: views.NewTemplate(),
+		template: views.NewTemplate(os.Getenv("PUBLIC_BASE_URL")),
 	}
 	srv := &http.Server{
 		ReadTimeout:       10 * time.Second,
@@ -75,7 +75,7 @@ func main() {
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
 		Addr:              ":8080",
 	}
-	logger.Info("Striting server at ", slog.String("port", ":8090"))
+	logger.Info("Striting server at ", slog.String("port", ":8080"))
 	if err := srv.ListenAndServe(); err != nil {
 		logger.Error("Error: ", slog.String("err", err.Error()))
 		os.Exit(1)

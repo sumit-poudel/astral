@@ -1,7 +1,9 @@
 package bucket
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"mime/multipart"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -18,10 +20,14 @@ type BucketModel struct {
 }
 
 func (b *BucketModel) UploadFile(ctx context.Context, bucketName string, key string, contentType string, file multipart.File) error {
+	fileBytes, err := io.ReadAll(file)
+	if err != nil {
+		return err
+	}
 	if _, err := b.S3Client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(bucketName),
 		Key:         aws.String(key),
-		Body:        file,
+		Body:        bytes.NewReader(fileBytes),
 		ContentType: aws.String(contentType),
 	}); err != nil {
 		return err

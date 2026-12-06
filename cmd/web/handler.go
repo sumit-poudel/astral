@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/internal/db"
@@ -89,27 +90,30 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bucketKey := fmt.Sprintf("%d/%s", dataTemplate.UserID, productName)
-	if coverErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey), coverHeader.Header.Get("Content-Type"), cover); coverErr != nil {
+	id := uuid.NewString()
+	coverCT := coverHeader.Header.Get("Content-Type")
+	productCT := productHeader.Header.Get("Content-Type")
+	coverKey := fmt.Sprintf("covers/%d/%s%s", dataTemplate.UserID, id, extFor(coverCT))
+	productKey := fmt.Sprintf("%d/%s%s", dataTemplate.UserID, id, extFor(productCT))
+
+	if coverErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), coverKey, coverCT, cover); coverErr != nil {
 		app.serverError(w, r, coverErr)
 		return
 	}
-	if productErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PRIVATE"), app.parseFileName(bucketKey), productHeader.Header.Get("Content-Type"), product); productErr != nil {
-		rollBackErr := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey))
+	if productErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PRIVATE"), productKey, productCT, product); productErr != nil {
+		rollBackErr := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), coverKey)
 		if rollBackErr != nil {
 			app.logger.Error("failed to rollback cover upload", "err", rollBackErr)
 		}
 		app.serverError(w, r, productErr)
 		return
 	}
-	relativeCoverPath := fmt.Sprintf("%s/%s/%s", os.Getenv("AWS_ENDPOINT_URL_S3"), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey))
-	relativeProductPath := fmt.Sprintf("%s/%s/%s", os.Getenv("AWS_ENDPOINT_URL_S3"), os.Getenv("S3_BUCKET_PRIVATE"), app.parseFileName(bucketKey))
-	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: relativeProductPath, Cover: relativeCoverPath, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.UserID, Price: int32(uploadForm.Price)}); insertErr != nil {
-		rollBackErr1 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), app.parseFileName(bucketKey))
+	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: productKey, Cover: coverKey, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.UserID, Price: int32(uploadForm.Price)}); insertErr != nil {
+		rollBackErr1 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), coverKey)
 		if rollBackErr1 != nil {
 			app.logger.Error("failed to rollback cover upload", "err", rollBackErr1)
 		}
-		rollBackErr2 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PRIVATE"), app.parseFileName(bucketKey))
+		rollBackErr2 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PRIVATE"), productKey)
 		if rollBackErr2 != nil {
 			app.logger.Error("failed to rollback product upload", "err", rollBackErr2)
 		}

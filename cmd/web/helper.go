@@ -90,6 +90,17 @@ func (app *application) parseFileName(fileName string) string {
 	return strings.ReplaceAll(trimmed, " ", "_")
 }
 
+func extFor(ct string) string {
+	switch ct {
+	case "image/png":
+		return ".png"
+	case "image/jpeg", "image/jpg":
+		return ".jpg"
+	default:
+		return ""
+	}
+}
+
 func (app *application) trimString(str string) string {
 	return strings.TrimSpace(str)
 }
