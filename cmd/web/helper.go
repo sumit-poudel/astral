@@ -12,6 +12,15 @@ import (
 	"github.com/sumit-poudel/astral/internal/validator"
 )
 
+func (app *application) manualSaveSession(w http.ResponseWriter, r *http.Request) error {
+	token, expiry, err := app.sessionManager.Commit(r.Context())
+	if err != nil {
+		return err
+	}
+	app.sessionManager.WriteSessionCookie(r.Context(), w, token, expiry)
+	return nil
+}
+
 func (app *application) clientError(w http.ResponseWriter, code int) {
 	http.Error(w, http.StatusText(code), code)
 }

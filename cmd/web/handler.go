@@ -23,7 +23,16 @@ func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
 	}
 	app.sessionManager.Remove(r.Context(), "authenticatedUserID")
 	app.sessionManager.Remove(r.Context(), "authenticatedUserName")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+
+	if err := app.manualSaveSession(w, r); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	sse := datastar.NewSSE(w, r)
+	sse.ExecuteScript(`
+		window.location = "/"
+	`)
 }
 
 func (app *application) getUpload(w http.ResponseWriter, r *http.Request) {
@@ -120,7 +129,10 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, r, insertErr)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	sse := datastar.NewSSE(w, r)
+	sse.ExecuteScript(`
+    window.location = "/"
+	`)
 }
 
 func (app *application) test(w http.ResponseWriter, r *http.Request) {
@@ -264,7 +276,10 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 	}
 	app.sessionManager.Put(r.Context(), "authenticatedUserID", id)
 	app.sessionManager.Put(r.Context(), "authenticatedUserName", signupForm.Name)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	sse := datastar.NewSSE(w, r)
+	sse.ExecuteScript(`
+    window.location = "/"
+	`)
 }
 
 // login ko lagi
@@ -312,5 +327,12 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	app.sessionManager.Put(r.Context(), "authenticatedUserID", user.Uid)
 	app.sessionManager.Put(r.Context(), "authenticatedUserName", user.Name)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	if err := app.manualSaveSession(w, r); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	sse := datastar.NewSSE(w, r)
+	sse.ExecuteScript(`
+    window.location = "/"
+	`)
 }
