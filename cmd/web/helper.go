@@ -77,7 +77,8 @@ func (app *application) newTemplateData(r *http.Request) model.TemplateData {
 		return model.TemplateData{
 			UserName:        r.Context().Value(userNameContextKey).(string),
 			UserID:          r.Context().Value(userIdContextKey).(int32),
-			Products:        []db.Product{},
+			Products:        []db.GetProductsRow{},
+			Product:         db.GetProductRow{},
 			IsAuthenticated: true,
 		}
 	}

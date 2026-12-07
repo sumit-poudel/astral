@@ -4,9 +4,9 @@ import "github.com/sumit-poudel/astral/cmd/web/model"
 
 templ (temp *Tempalate) upload(data model.TemplateData) {
 	<div>
-		<section data-signals="{draftName:'',draftDescription:'',draftPrice:0,draftConsent:false,name:'',description:'',category:'',price:'',cover:'',product:'',serverError:'',coverFileName:'',productFileName:'',togglePreview:true}">
+		<section data-signals="{draftName:'',draftDescription:'',draftPrice:0,draftDiscount:0,draftConsent:false,name:'',description:'',category:'',price:'',cover:'',product:'',serverError:'',coverFileName:'',productFileName:'',togglePreview:true}">
 			@temp.Container() {
-				<div class="bg-surface-subtle p-6 shadow mb-4 sticky">
+				<div class="bg-surface-subtle rounded-2xl  p-6 shadow mb-4">
 					<div class="uppercase font-light text-xs flex items-center gap-2">
 						<div>products / new digital asset</div>
 						<div class="bg-surface-muted w-fit rounded-full p-1 px-4">draft . unpublished</div>
@@ -29,14 +29,14 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 					</div>
 				</div>
 				<div class="flex gap-4 items-start">
-					<div class="bg-surface-subtle shadow flex-1">
+					<div class="bg-surface-subtle rounded-2xl  shadow flex-1">
 						<form id="uploadForm" enctype="multipart/form-data" class="w-full font-sans text-foreground" method="POST" action="/upload" data-on:submit="$name = ''; $description = ''; $category = ''; $price = ''; $cover = ''; $product = ''; $serverError = ''; @post('/upload', {contentType: 'form'})">
 							<div
 								data-show="$serverError != ''"
 								data-text="$serverError"
 								class="rounded-2xl border border-error bg-error/10 p-3 text-sm text-error"
 							></div>
-							<section class="space-y-6 border-b border-border bg-surface-subtle p-6">
+							<section class="space-y-6 border-b border-border p-6">
 								<header class="flex items-start justify-between">
 									<div>
 										<p class="font-mono text-xs font-bold tracking-wide text-secondary-darker">STEP 01</p>
@@ -104,7 +104,7 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 									<textarea data-bind="draftDescription" id="description" name="description" rows="3" class="mt-2 w-full resize-none rounded-lg bg-surface-foreground px-4 py-4 text-sm leading-relaxed focus:outline-2 focus:outline-primary"></textarea>
 								</div>
 							</section>
-							<section class="space-y-6 border-b border-border bg-surface-subtle p-6">
+							<section class="space-y-6 border-b border-border p-6">
 								<header>
 									<p class="font-mono text-xs font-bold tracking-wide text-secondary-darker">STEP 02</p>
 									<div class="flex items-baseline gap-2">
@@ -137,7 +137,7 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 										></span>
 									</div>
 								</header>
-								<div class="flex flex-col items-center gap-3 rounded-lg bg-surface-foreground px-6 py-10 text-center">
+								<div class="flex flex-col items-center gap-3 rounded-lg px-6 py-10 text-center">
 									<p class="text-xs text-foreground-muted">Upload your product here</p>
 									<label class="pill active-pill cursor-pointer text-sm font-medium">
 										<span data-show="$productFileName == ''">Choose Files</span>
@@ -146,23 +146,27 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 									</label>
 								</div>
 							</section>
-							<section class="space-y-6 border-b border-border bg-surface-subtle p-6">
+							<section class="space-y-6 p-6">
 								<header>
 									<p class="font-mono text-xs font-bold tracking-wide text-secondary-darker">STEP 04</p>
 									<h2 class="text-2xl font-bold tracking-tight">Pricing &amp; Acknowledgement</h2>
 								</header>
 								<div>
-									<div class="flex items-baseline gap-2">
-										<label for="price" class="text-sm font-bold">Standard Base Price</label>
-										<span
-											data-show="$price != ''"
-											data-text="$price"
-											class="text-secondary-darker"
-										></span>
-									</div>
-									<div class="mt-2 flex items-center gap-2 rounded-lg bg-surface-foreground px-4 py-4">
-										<span class="font-mono text-lg font-bold">Rs.</span>
-										<input required id="price" name="price" type="number" min="0" data-bind="draftPrice" class="min-w-0 flex-1 bg-transparent font-mono text-lg font-bold focus:outline-none"/>
+									<div class="grid grid-cols-[3fr_2fr] gap-4">
+										<div>
+											<label for="price" class="text-sm font-bold">Standard Base Price</label>
+											<div class="mt-2 flex items-center gap-2 rounded-lg bg-surface-foreground px-4 py-4">
+												<span class="font-mono text-lg font-bold">Rs.</span>
+												<input required id="price" name="price" type="number" min="0" data-bind="draftPrice" class="min-w-0 flex-1 bg-transparent font-mono text-lg font-bold focus:outline-none"/>
+											</div>
+										</div>
+										<div>
+											<label for="discount" class="text-sm font-bold">Discount</label>
+											<div class="mt-2 flex items-center gap-2 rounded-lg bg-surface-foreground px-4 py-4">
+												<input data-on:input__delay.500ms="if($draftDiscount>100){$draftDiscount=100}" required id="discount" name="discount" type="number" min="0" max="100" value="0" data-bind="draftDiscount" class="min-w-0 flex-1 bg-transparent font-mono text-lg font-bold focus:outline-none"/>
+												<span class="font-mono text-lg font-bold">%</span>
+											</div>
+										</div>
 									</div>
 									<div class="p-2 py-4 flex items-center gap-2 text-xs text-foreground-muted">
 										<input required data-bind="draftConsent" class="outline-0" id="consent" type="checkbox"/>
@@ -174,7 +178,7 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 						</form>
 					</div>
 					<!-- side preview -->
-					<article data-show="$togglePreview" style="display: none" class="sticky top-20 w-full max-w-sm shrink-0 bg-surface-subtle p-6 shadow font-sans text-foreground">
+					<article data-show="$togglePreview" style="display: none" class="sticky top-20 w-full max-w-sm shrink-0 bg-surface-subtle rounded-2xl  p-6 shadow font-sans text-foreground">
 						<div class="flex items-center justify-between">
 							<span class="font-mono text-xs tracking-wide text-tertiary">ICONS · 128 VECTOR ASSETS</span>
 							<span class="pill-sm flex items-center gap-1.5 text-xs font-medium">
@@ -201,9 +205,15 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 							<span class="font-mono text-xs tracking-wide text-foreground-muted">ONE-TIME INVESTMENT</span>
 							<span class="rounded-md bg-surface-muted px-2 py-1 font-mono text-tiny text-foreground-muted">VAT Incl.</span>
 						</div>
-						<div class="mt-1 flex items-baseline gap-2 text-4xl font-bold tracking-tight">
-							<span>Rs.</span>
-							<span data-text="$draftPrice || ''"></span>
+						<div class="mt-1 flex gap-2 items-start">
+							<div class="text-4xl flex-1 font-bold tracking-tight">
+								<span>Rs.</span>
+								<span data-text="$draftPrice || ''"></span>
+							</div>
+							<div class="text-foreground-muted font-mono text-xs flex flex-col items-end">
+								<div>disc.</div>
+								<div data-text="($draftDiscount || 0) + '%'"></div>
+							</div>
 						</div>
 						<button type="button" class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-4 text-sm font-semibold text-secondary-foreground hover:bg-secondary-hover">
 							Buy now with 1-Click

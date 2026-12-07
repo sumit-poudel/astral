@@ -1,6 +1,7 @@
 package views
 
 import "github.com/sumit-poudel/astral/cmd/web/model"
+import "github.com/sumit-poudel/astral/internal/db"
 
 templ (temp *Tempalate) Container() {
 	<div class="border-b-2 border-border">
@@ -140,4 +141,23 @@ templ (temp *Tempalate) Footer(year string) {
 			</div>
 		</div>
 	</footer>
+}
+
+templ (temp *Tempalate) ProductGrid(products []db.GetProductsRow) {
+	for _, product := range products {
+		<a href={ `/product/`+temp.toString(product.Pid) } class="w-full">
+			<div class="flex flex-col gap-2 font-mono">
+				<div class="w-full h-50 rounded-2xl overflow-hidden">
+					<img src={ temp.CoverURL(product.Cover) } alt={ product.Pname } class="w-full h-full object-fill"/>
+				</div>
+				<div>
+					<div class="flex justify-center items-center">
+						<div class="font-medium capitalize flex-1 overflow-clip">{ product.Pname }</div>
+						<div class="text-sm font-semibold">NPR.{ product.Price }</div>
+					</div>
+					<div class="text-sm text-foreground-muted">by { product.Name }</div>
+				</div>
+			</div>
+		</a>
+	}
 }

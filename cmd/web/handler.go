@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -15,25 +16,11 @@ import (
 	"github.com/sumit-poudel/astral/internal/validator"
 )
 
-func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
-	err := app.sessionManager.RenewToken(r.Context())
-	if err != nil {
-		app.serverError(w, r, err)
-		return
-	}
-	app.sessionManager.Remove(r.Context(), "authenticatedUserID")
-	app.sessionManager.Remove(r.Context(), "authenticatedUserName")
-
-	if err := app.manualSaveSession(w, r); err != nil {
-		app.serverError(w, r, err)
-		return
-	}
-
-	sse := datastar.NewSSE(w, r)
-	sse.ExecuteScript(`
-		window.location = "/"
-	`)
-}
+/*
+************************************************************
+************************ Upload Handlers *******************
+************************************************************
+ */
 
 func (app *application) getUpload(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
@@ -45,6 +32,7 @@ type uploadForm struct {
 	Description         string `form:"description"`
 	Category            string `form:"category"`
 	Price               int    `form:"price"`
+	Discount            int    `form:"discount"`
 	validator.Validator `form:"-"`
 }
 
@@ -78,6 +66,7 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Description), "description", "*Description cannot be empty.")
 	uploadForm.CheckField(uploadForm.Matches(uploadForm.Name, validator.NameRx), "name", "*Name must contain only letters, numbers, and spaces.")
 	uploadForm.CheckField(uploadForm.Price >= 0 && uploadForm.Price <= math.MaxInt32, "price", "*Price must be greater than or equal to zero.")
+	uploadForm.CheckField(uploadForm.Discount >= 0 && uploadForm.Discount <= 100, "discount", "*Discount must be between 0 and 100.")
 	if !uploadForm.IsValid() {
 		app.patchFieldErrors(w, r, uploadForm.FieldErrors)
 		return
@@ -117,7 +106,7 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, r, productErr)
 		return
 	}
-	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: productKey, Cover: coverKey, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.UserID, Price: int32(uploadForm.Price)}); insertErr != nil {
+	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: productKey, Cover: coverKey, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.UserID, Price: int32(uploadForm.Price), Discount: int32(uploadForm.Discount)}); insertErr != nil {
 		rollBackErr1 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), coverKey)
 		if rollBackErr1 != nil {
 			app.logger.Error("failed to rollback cover upload", "err", rollBackErr1)
@@ -135,13 +124,15 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	`)
 }
 
-func (app *application) test(w http.ResponseWriter, r *http.Request) {
-	app.serverError(w, r, errors.New("test test"))
-}
-
 type searchSignals struct {
 	Search string `json:"search"`
 }
+
+/*
+************************************************************
+******************** suggestion Handlers *******************
+************************************************************
+ */
 
 // placeholder until there is a real search query in internal/db
 var suggestionPool = []string{
@@ -198,18 +189,29 @@ func (app *application) getSuggestions(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+/*
+************************************************************
+********************** Index Handlers **********************
+************************************************************
+ */
+
 // best shit i can think of rn...
 func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
-	products, err := app.queries.GetProduct(r.Context(), db.GetProductParams{Limit: 10, Offset: 0})
+	products, err := app.queries.GetProducts(r.Context(), db.GetProductsParams{Limit: 10, Offset: 0})
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	app.logger.Debug("products fetched", "count", len(products))
 	dataTemplate.Products = products
 	app.template.InderRenderer(dataTemplate).Render(r.Context(), w) // <-- perfection ( ˘͈ ᵕ ˘͈♡)
 }
+
+/*
+************************************************************
+********************** 404 Handlers ************************
+************************************************************
+ */
 
 func (app *application) notFound(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotFound)
@@ -217,6 +219,35 @@ func (app *application) notFound(w http.ResponseWriter, r *http.Request) {
 		app.logger.Error("not found page render failed", "err", err)
 	}
 }
+
+/*
+************************************************************
+********************** product Handlers **********************
+************************************************************
+ */
+
+func (app *application) getProduct(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	app.logger.Info("product id", "id", id)
+	intID, err := strconv.Atoi(id)
+	if err != nil {
+		app.clientError(w, http.StatusBadRequest)
+		return
+	}
+	if intID < 1 || intID > math.MaxInt32 {
+		app.clientError(w, http.StatusBadRequest)
+		return
+	}
+	dataTemplate := app.newTemplateData(r)
+	dataTemplate.Product, _ = app.queries.GetProduct(r.Context(), int32(intID))
+	app.template.ProductRenderer(dataTemplate).Render(r.Context(), w)
+}
+
+/*
+************************************************************
+********************** Authentication **********************
+************************************************************
+ */
 
 func (app *application) getLogin(w http.ResponseWriter, r *http.Request) {
 	app.template.LoginRenderer().Render(r.Context(), w)
@@ -334,5 +365,25 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 	sse := datastar.NewSSE(w, r)
 	sse.ExecuteScript(`
     window.location = "/"
+	`)
+}
+
+func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
+	err := app.sessionManager.RenewToken(r.Context())
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	app.sessionManager.Remove(r.Context(), "authenticatedUserID")
+	app.sessionManager.Remove(r.Context(), "authenticatedUserName")
+
+	if err := app.manualSaveSession(w, r); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	sse := datastar.NewSSE(w, r)
+	sse.ExecuteScript(`
+		window.location = "/"
 	`)
 }

@@ -7,26 +7,79 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getProduct = `-- name: GetProduct :many
-SELECT pid, pname, preview, product, cover, description, seller_id, price, discount, created_at FROM product Limit $1 OFFSET $2
+const getProduct = `-- name: GetProduct :one
+SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.uid FROM product INNER JOIN users ON product.seller_id = users.uid WHERE product.pid = $1
 `
 
-type GetProductParams struct {
+type GetProductRow struct {
+	Pid         int32
+	Pname       string
+	Preview     pgtype.Text
+	Product     string
+	Cover       string
+	Description string
+	Price       int32
+	Discount    int32
+	CreatedAt   pgtype.Timestamptz
+	Name        string
+	Uid         int32
+}
+
+func (q *Queries) GetProduct(ctx context.Context, pid int32) (GetProductRow, error) {
+	row := q.db.QueryRow(ctx, getProduct, pid)
+	var i GetProductRow
+	err := row.Scan(
+		&i.Pid,
+		&i.Pname,
+		&i.Preview,
+		&i.Product,
+		&i.Cover,
+		&i.Description,
+		&i.Price,
+		&i.Discount,
+		&i.CreatedAt,
+		&i.Name,
+		&i.Uid,
+	)
+	return i, err
+}
+
+const getProducts = `-- name: GetProducts :many
+SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.uid FROM product INNER JOIN users ON product.seller_id = users.uid Limit $1 OFFSET $2
+`
+
+type GetProductsParams struct {
 	Limit  int32
 	Offset int32
 }
 
-func (q *Queries) GetProduct(ctx context.Context, arg GetProductParams) ([]Product, error) {
-	rows, err := q.db.Query(ctx, getProduct, arg.Limit, arg.Offset)
+type GetProductsRow struct {
+	Pid         int32
+	Pname       string
+	Preview     pgtype.Text
+	Product     string
+	Cover       string
+	Description string
+	Price       int32
+	Discount    int32
+	CreatedAt   pgtype.Timestamptz
+	Name        string
+	Uid         int32
+}
+
+func (q *Queries) GetProducts(ctx context.Context, arg GetProductsParams) ([]GetProductsRow, error) {
+	rows, err := q.db.Query(ctx, getProducts, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Product
+	var items []GetProductsRow
 	for rows.Next() {
-		var i Product
+		var i GetProductsRow
 		if err := rows.Scan(
 			&i.Pid,
 			&i.Pname,
@@ -34,10 +87,11 @@ func (q *Queries) GetProduct(ctx context.Context, arg GetProductParams) ([]Produ
 			&i.Product,
 			&i.Cover,
 			&i.Description,
-			&i.SellerID,
 			&i.Price,
 			&i.Discount,
 			&i.CreatedAt,
+			&i.Name,
+			&i.Uid,
 		); err != nil {
 			return nil, err
 		}
@@ -50,7 +104,7 @@ func (q *Queries) GetProduct(ctx context.Context, arg GetProductParams) ([]Produ
 }
 
 const insertProduct = `-- name: InsertProduct :exec
-INSERT INTO product (pname,product,cover,description,seller_id,price) VALUES ($1,$2,$3,$4,$5,$6)
+INSERT INTO product (pname,product,cover,description,seller_id,price,discount) VALUES ($1,$2,$3,$4,$5,$6,$7)
 `
 
 type InsertProductParams struct {
@@ -60,6 +114,7 @@ type InsertProductParams struct {
 	Description string
 	SellerID    int32
 	Price       int32
+	Discount    int32
 }
 
 func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) error {
@@ -70,6 +125,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) er
 		arg.Description,
 		arg.SellerID,
 		arg.Price,
+		arg.Discount,
 	)
 	return err
 }

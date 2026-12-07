@@ -6,5 +6,6 @@ type TemplateData struct {
 	UserName        string
 	UserID          int32
 	IsAuthenticated bool
-	Products        []db.Product
+	Products        []db.GetProductsRow
+	Product         db.GetProductRow
 }

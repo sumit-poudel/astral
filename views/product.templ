@@ -1,0 +1,117 @@
+package views
+
+import "github.com/sumit-poudel/astral/cmd/web/model"
+
+templ (temp *Tempalate) product(data model.TemplateData) {
+	<div>
+		<section>
+			@temp.Container() {
+				<div class="flex gap-6 items-start">
+					<!-- left: gallery + details -->
+					<div data-signals="{activeColor:'tertiary'}" class="flex-1 min-w-0 max-w-4/5">
+						<div style="background-color: var(--color-tertiary)" data-style:background-color="'var(--color-' + $activeColor + ')'" class="flex items-center justify-center py-16 rounded-2xl overflow-hidden shadow">
+							<div>
+								<img src={ temp.CoverURL(data.Product.Cover) } alt={ data.Product.Pname } class="w-full h-full max-h-2/5 object-fill"/>
+							</div>
+						</div>
+						<div class="mt-4 flex items-center justify-between">
+							<div class="flex items-center gap-3">
+								<button data-on:click="$activeColor='tertiary'" type="button" class="size-10 rounded-xl bg-tertiary flex items-center justify-center hover:cursor-pointer">
+									<span class="size-4 rounded-md border-2 border-primary-foreground"></span>
+								</button>
+								<button data-on:click="$activeColor='secondary'" type="button" class="size-10 rounded-xl bg-secondary flex items-center justify-center hover:cursor-pointer">
+									<span class="size-4 rounded-md border-2 border-primary-foreground"></span>
+								</button>
+								<button data-on:click="$activeColor='primary'" type="button" class="size-10 rounded-xl bg-primary flex items-center justify-center hover:cursor-pointer">
+									<span class="size-4 rounded-md border-2 border-primary-foreground"></span>
+								</button>
+								<button data-on:click="$activeColor='surface-muted'" type="button" class="size-10 rounded-xl bg-surface-muted flex items-center justify-center hover:cursor-pointer">
+									<span class="size-4 rounded-md border-2 border-primary"></span>
+								</button>
+							</div>
+							<div class="text-primary-muted font-semibold font-mono text-sm">background</div>
+						</div>
+						<hr class="mt-6 border-border"/>
+					</div>
+					<!-- right: purchase card -->
+					<article class="sticky top-20 w-full max-w-sm shrink-0 bg-surface-subtle rounded-2xl  p-6 shadow font-sans text-foreground">
+						<div class="flex items-center justify-between">
+							<span class="font-mono text-xs tracking-wide text-tertiary">ICONS · 128 VECTOR ASSETS</span>
+							<span class="pill-sm flex items-center gap-1.5 text-xs font-medium">
+								<span class="size-1.5 rounded-full bg-success"></span>
+								<span class="text-success">v2.4 Updated</span>
+							</span>
+						</div>
+						<h2 class="mt-4 text-3xl font-bold leading-tight tracking-tight">{ data.Product.Pname }</h2>
+						<div class="mt-5 flex items-center gap-3">
+							<div class="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted text-sm uppercase font-bold">{ temp.getUserName(data.Product.Name) }</div>
+							<div class="min-w-0 flex-1 text-sm">
+								<div class="flex items-center gap-1">
+									<span class="text-foreground-muted">by</span>
+									<span class="font-semibold">{ data.Product.Name }</span>
+									<svg class="size-4 text-tertiary" viewBox="0 0 24 24" fill="currentColor">
+										<path d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3 3.2.1L12 1.5z"></path>
+										<path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+									</svg>
+								</div>
+							</div>
+						</div>
+						<hr class="my-5 border-border"/>
+						<div class="flex items-start justify-between">
+							<span class="font-mono text-xs tracking-wide text-foreground-muted">ONE-TIME INVESTMENT</span>
+							<span class="rounded-md bg-surface-muted px-2 py-1 font-mono text-tiny text-foreground-muted">VAT Incl.</span>
+						</div>
+						<div class="mt-1 flex gap-2 items-start">
+							<div class="text-4xl flex-1 font-bold tracking-tight">
+								<span>Rs.</span>
+								<span>{ data.Product.Price }</span>
+							</div>
+							<div class="text-foreground-muted font-mono text-xs flex flex-col items-end">
+								<div>disc.</div>
+								<div class="">{ data.Product.Discount }%</div>
+							</div>
+						</div>
+						<button type="button" class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-4 text-sm font-semibold text-secondary-foreground hover:bg-secondary-hover">
+							Buy now with 1-Click
+							<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M5 12h14M13 6l6 6-6 6"></path>
+							</svg>
+						</button>
+						<button type="button" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-surface-subtle py-3.5 text-sm font-semibold hover:bg-surface-muted">
+							<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<rect x="5" y="11" width="14" height="10" rx="2"></rect>
+								<path d="M8 11V8a4 4 0 018 0v3"></path>
+							</svg>
+							Add to cart
+						</button>
+						<hr class="my-6 border-border"/>
+						<h3 class="text-sm font-bold">WHAT YOU GET</h3>
+						<div class="w-full wrap-break-word text-foreground-muted">{ data.Product.Description }</div>
+						<hr class="my-6 border-border"/>
+						<div class="flex items-center justify-between text-xs text-foreground-muted">
+							<span class="flex items-center gap-1.5">
+								<svg class="size-4 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"></path>
+									<path d="M9 12l2 2 4-4"></path>
+								</svg>
+								Instant Cloud Delivery
+							</span>
+							<span>100% Vector Fidelity</span>
+						</div>
+					</article>
+				</div>
+			}
+		</section>
+	</div>
+}
+
+templ (temp *Tempalate) ProductRenderer(dataTemplate model.TemplateData) {
+	<html class="">
+		@temp.Head("product - Astral")
+		<body>
+			@temp.NavBar(dataTemplate)
+			@temp.product(dataTemplate)
+			@temp.Footer("2025")
+		</body>
+	</html>
+}
