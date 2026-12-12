@@ -3,6 +3,7 @@ package validator
 import (
 	"mime/multipart"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -18,6 +19,12 @@ func (v *Validator) IsValid() bool {
 }
 
 var EmailRx = regexp.MustCompile("^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
+var (
+	PasswordLengthRx = regexp.MustCompile(`^[A-Za-z\d!@#$%^&*]{8,}$`)
+	UppercaseRx      = regexp.MustCompile(`[A-Z]`)
+	NumberRx         = regexp.MustCompile(`\d`)
+	SpecialCharRx    = regexp.MustCompile(`[!@#$%^&*]`)
+)
 var NameRx = regexp.MustCompile("^[a-zA-Z0-9 ]+$")
 
 func (v *Validator) AddFieldError(key, message string) {
@@ -52,6 +59,10 @@ func (v *Validator) NotBlank(value string) bool {
 	return strings.TrimSpace(value) != ""
 }
 
+func (v *Validator) NotEmpty(value []string) bool {
+	return len(value) != 0
+}
+
 func (v *Validator) Matches(value string, rx *regexp.Regexp) bool {
 	return rx.MatchString(value)
 }
@@ -73,4 +84,14 @@ func (v *Validator) ValidateUploadFile(fileHeader *multipart.FileHeader) bool {
 	default:
 		return false
 	}
+}
+
+func (v *Validator) IsValidCategory(str string) bool {
+	if id, err := strconv.Atoi(str); err == nil {
+		if id > 0 && id < 9 {
+			return true
+		}
+		return false
+	}
+	return false
 }

@@ -87,7 +87,6 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		app.patchFieldErrors(w, r, uploadForm.FieldErrors)
 		return
 	}
-
 	id := uuid.NewString()
 	coverCT := coverHeader.Header.Get("Content-Type")
 	productCT := productHeader.Header.Get("Content-Type")
@@ -120,8 +119,8 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	sse := datastar.NewSSE(w, r)
 	sse.ExecuteScript(`
-    window.location = "/"
-	`)
+		    window.location = "/"
+			`)
 }
 
 type searchSignals struct {
@@ -228,7 +227,6 @@ func (app *application) notFound(w http.ResponseWriter, r *http.Request) {
 
 func (app *application) getProduct(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	app.logger.Info("product id", "id", id)
 	intID, err := strconv.Atoi(id)
 	if err != nil {
 		app.clientError(w, http.StatusBadRequest)
@@ -260,9 +258,12 @@ func (app *application) getSignup(w http.ResponseWriter, r *http.Request) {
 // signup ko lagi
 // signup ko handler k
 type userSignupForm struct {
-	Name                string `form:"name"`
-	Email               string `form:"email"`
-	Password            string `form:"password"`
+	Name                string   `form:"name"`
+	Email               string   `form:"email"`
+	Password            string   `form:"password"`
+	PasswordRepeat      string   `form:"repeat-password"`
+	Category            []string `form:"category"`
+	CategoryInt         []int    `form:"-"`
 	validator.Validator `form:"-"`
 }
 
@@ -278,7 +279,15 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 	signupForm.CheckField(signupForm.Matches(signupForm.Email, validator.EmailRx), "Email", "*Email address not valid!")
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Name), "Name", "*Name cant be empty!")
 	signupForm.CheckField(signupForm.Matches(signupForm.Name, validator.NameRx), "Name", "*Name must contain only letters, numbers, and spaces!")
-	signupForm.CheckField(signupForm.NotBlank(signupForm.Password), "Password", "*Password cant be empty!")
+	signupForm.CheckField(signupForm.NotEmpty(signupForm.Category), "Category", "*Select three categories!")
+	signupForm.CheckField(signupForm.Matches(signupForm.Password, validator.PasswordLengthRx), "Password", "*Password must be 10char long!")
+	signupForm.CheckField(signupForm.Matches(signupForm.Password, validator.UppercaseRx), "Password", "*Password must be have uppercase!")
+	signupForm.CheckField(signupForm.Matches(signupForm.Password, validator.NumberRx), "Password", "*Password must be have number!")
+	signupForm.CheckField(signupForm.Matches(signupForm.Password, validator.SpecialCharRx), "Password", "*Password must be have special character!")
+	signupForm.CheckField(strings.Compare(signupForm.Password, signupForm.PasswordRepeat) == 0, "Password", "*Password and repeat password must match!")
+	for _, category := range signupForm.Category {
+		signupForm.CheckField(signupForm.IsValidCategory(category), "Category", "*Invalid category selected!")
+	}
 	if !signupForm.IsValid() {
 		app.patchFieldErrors(w, r, signupForm.FieldErrors)
 		return
@@ -294,12 +303,25 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 		app.patchFieldErrors(w, r, signupForm.FieldErrors)
 		return
 	}
+
 	// after validation
-	id, err := app.queries.SignupUser(r.Context(), db.SignupUserParams{Name: signupForm.Name, Email: signupForm.Email, Password: signupForm.Password})
+	tx, errTx := app.pgxPool.Begin(r.Context())
+	defer tx.Rollback(r.Context())
+	qtx := app.queries.WithTx(tx)
+	if errTx != nil {
+		app.serverError(w, r, errTx)
+		return
+	}
+	id, err := qtx.SignupUser(r.Context(), db.SignupUserParams{Name: signupForm.Name, Email: signupForm.Email, Password: signupForm.Password})
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
+	for _, category := range signupForm.Category {
+		categoryID, _ := strconv.Atoi(category)
+		qtx.AddUserCategory(r.Context(), db.AddUserCategoryParams{Uid: id, CategoryID: int32(categoryID)})
+	}
+	tx.Commit(r.Context())
 	err = app.sessionManager.RenewToken(r.Context())
 	if err != nil {
 		app.serverError(w, r, err)
@@ -307,10 +329,14 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 	}
 	app.sessionManager.Put(r.Context(), "authenticatedUserID", id)
 	app.sessionManager.Put(r.Context(), "authenticatedUserName", signupForm.Name)
+	if err := app.manualSaveSession(w, r); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
 	sse := datastar.NewSSE(w, r)
 	sse.ExecuteScript(`
-    window.location = "/"
-	`)
+		    window.location = "/"
+			`)
 }
 
 // login ko lagi

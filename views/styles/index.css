@@ -133,8 +133,15 @@
   .pill input[type='radio'] {
     display: none;
   }
-
   .pill:has(input[type='radio']:checked) {
+    border: 1px solid black;
+    color: black;
+  }
+
+  .pill input[type='checkbox'] {
+    display: none;
+  }
+  .pill:has(input[type='checkbox']:checked) {
     border: 1px solid black;
     color: black;
   }

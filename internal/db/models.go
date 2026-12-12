@@ -53,6 +53,11 @@ func (ns NullEnmUsersType) Value() (driver.Value, error) {
 	return string(ns.EnmUsersType), nil
 }
 
+type Category struct {
+	ID   int32
+	Name string
+}
+
 type Product struct {
 	Pid         int32
 	Pname       string
@@ -64,6 +69,7 @@ type Product struct {
 	Price       int32
 	Discount    int32
 	CreatedAt   pgtype.Timestamptz
+	CategoryID  int32
 }
 
 type Review struct {
@@ -95,4 +101,9 @@ type User struct {
 	Password  string
 	Type      EnmUsersType
 	CreatedAt pgtype.Timestamptz
+}
+
+type UserCategory struct {
+	Uid        int32
+	CategoryID int32
 }
