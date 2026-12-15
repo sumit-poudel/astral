@@ -41,7 +41,6 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	uploadForm := &uploadForm{}
 	if err := app.decodeMultipartForm(w, r, uploadForm); err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			app.clientError(w, http.StatusRequestEntityTooLarge)
 			uploadForm.AddFieldError("cover", "*Cover file must be less than 5MB in size.")
 			uploadForm.AddFieldError("product", "*Product file must be less than 5MB in size.")
 			app.patchFieldErrors(w, r, uploadForm.FieldErrors)
