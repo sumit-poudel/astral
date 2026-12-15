@@ -15,6 +15,7 @@ import (
 	"github.com/go-playground/form"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
+	"github.com/lmittmann/tint"
 	"github.com/sumit-poudel/astral/internal/bucket"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/views"
@@ -31,8 +32,17 @@ type application struct {
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
+	const LevelTrace = slog.LevelDebug - 4
+	logger := slog.New(tint.NewTextHandler(os.Stdout,&tint.Options{
+		Level: LevelTrace,
+		ReplaceAttr: func(groups []string, attr slog.Attr) slog.Attr {
+			if attr.Value.Kind() == slog.KindAny{
+				if _,ok := attr.Value.Any().(error);ok{
+					return tint.Attr(9,attr)
+				}
+			}
+			return attr
+		},
 	}))
 	if err := godotenv.Load(); err != nil {
 		logger.Warn(".env file not found")
@@ -82,6 +92,7 @@ func main() {
 	}
 }
 
+// openDB opens a database connection pool and pings the database to ensure it's reachable.
 func openDB(dns string) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(context.TODO(), dns)
 	if err != nil {

@@ -63,6 +63,7 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	uploadForm.CheckField(uploadForm.ValidateUploadFile(productHeader), "product", "*Product file must be a valid image file (JPEG, PNG) and less than 5MB in size.")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Name), "name", "*Name cannot be empty.")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Category), "category", "*Category cannot be empty.")
+	uploadForm.CheckField(uploadForm.IsValidCategory(uploadForm.Category), "category", "*Invalid category selected!")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Description), "description", "*Description cannot be empty.")
 	uploadForm.CheckField(uploadForm.Matches(uploadForm.Name, validator.NameRx), "name", "*Name must contain only letters, numbers, and spaces.")
 	uploadForm.CheckField(uploadForm.Price >= 0 && uploadForm.Price <= math.MaxInt32, "price", "*Price must be greater than or equal to zero.")
@@ -76,7 +77,7 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	if err := uploadForm.CheckFieldWithErr(func() (bool, error) {
 		taken, err := app.queries.ProductNameTaken(r.Context(), db.ProductNameTakenParams{
 			Pname:    productName,
-			SellerID: dataTemplate.UserID,
+			SellerID: dataTemplate.User.Uid,
 		})
 		return !taken, err
 	}, "name", "*Product name already exists."); err != nil {
@@ -90,10 +91,11 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	id := uuid.NewString()
 	coverCT := coverHeader.Header.Get("Content-Type")
 	productCT := productHeader.Header.Get("Content-Type")
-	coverKey := fmt.Sprintf("covers/%d/%s%s", dataTemplate.UserID, id, extFor(coverCT))
-	productKey := fmt.Sprintf("%d/%s%s", dataTemplate.UserID, id, extFor(productCT))
+	coverKey := fmt.Sprintf("covers/%d/%s%s", dataTemplate.User.Uid, id, extFor(coverCT))
+	productKey := fmt.Sprintf("%d/%s%s", dataTemplate.User.Uid, id, extFor(productCT))
 
 	if coverErr := app.bucket.UploadFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), coverKey, coverCT, cover); coverErr != nil {
+		app.logger.Error("failed to upload cover", "err", coverErr)
 		app.serverError(w, r, coverErr)
 		return
 	}
@@ -102,10 +104,12 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		if rollBackErr != nil {
 			app.logger.Error("failed to rollback cover upload", "err", rollBackErr)
 		}
+		app.logger.Error("failed to upload product", "err", productErr)
 		app.serverError(w, r, productErr)
 		return
 	}
-	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: productKey, Cover: coverKey, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.UserID, Price: int32(uploadForm.Price), Discount: int32(uploadForm.Discount)}); insertErr != nil {
+	categoryID, _ := strconv.Atoi(uploadForm.Category)
+	if insertErr := app.queries.InsertProduct(r.Context(), db.InsertProductParams{Pname: productName, Product: productKey, Cover: coverKey, Description: app.trimString(uploadForm.Description), SellerID: dataTemplate.User.Uid, Price: int32(uploadForm.Price), Discount: int32(uploadForm.Discount), CategoryID: int32(categoryID)}); insertErr != nil {
 		rollBackErr1 := app.bucket.DeleteFile(r.Context(), os.Getenv("S3_BUCKET_PUBLIC"), coverKey)
 		if rollBackErr1 != nil {
 			app.logger.Error("failed to rollback cover upload", "err", rollBackErr1)
@@ -208,6 +212,102 @@ func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 
 /*
 ************************************************************
+********************** profile Handlers **********************
+************************************************************
+ */
+
+func (app *application) profile(w http.ResponseWriter, r *http.Request) {
+	handel := r.PathValue("handel")
+	dataTemplate := app.newTemplateData(r)
+	userProfile, err := app.queries.GetPublicProfile(r.Context(), handel)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			app.notFound(w, r)
+			return
+		}
+		app.serverError(w, r, err)
+		return
+	}
+	isOwned := strings.Compare(handel, dataTemplate.User.Handle) == 0
+	dataTemplate.UserProfile = userProfile
+	app.template.ProfileRenderer(dataTemplate, isOwned).Render(r.Context(), w)
+}
+
+func (app *application) getEditProfile(w http.ResponseWriter, r *http.Request) {
+	dataTemplate := app.newTemplateData(r)
+	userProfile, err := app.queries.GetPublicProfile(r.Context(), dataTemplate.User.Handle)
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	if userProfile.Uid != dataTemplate.User.Uid {
+		w.WriteHeader(http.StatusForbidden)
+		app.clientError(w, http.StatusForbidden)
+		return
+	}
+	dataTemplate.UserProfile = userProfile
+	app.template.EditProfileRenderer(dataTemplate).Render(r.Context(), w)
+}
+
+type editProfileForm struct {
+	Name                string `form:"name"`
+	Handle              string `form:"handle"`
+	Bio                 string `form:"bio"`
+	validator.Validator `form:"-"`
+}
+
+func (app *application) postEditProfile(w http.ResponseWriter, r *http.Request) {
+	dataTemplate := app.newTemplateData(r)
+	editForm := &editProfileForm{}
+	if err := app.decodeForm(r, editForm); err != nil {
+		app.clientError(w, http.StatusUnprocessableEntity)
+		return
+	}
+
+	editForm.Name = app.trimString(editForm.Name)
+	editForm.Handle = app.trimString(editForm.Handle)
+	editForm.Bio = app.trimString(editForm.Bio)
+
+	editForm.CheckField(editForm.NotBlank(editForm.Name), "name", "*Name cannot be empty.")
+	editForm.CheckField(editForm.Matches(editForm.Name, validator.NameRx), "name", "*Name must contain only letters, numbers, and spaces.")
+	editForm.CheckField(editForm.NotBlank(editForm.Handle), "handle", "*Handle cannot be empty.")
+	editForm.CheckField(len(editForm.Bio) <= 160, "bio", "*Bio cannot exceed 160 characters.")
+	if !editForm.IsValid() {
+		app.patchFieldErrors(w, r, editForm.FieldErrors)
+		return
+	}
+
+	taken, err := app.queries.HandleTakenByOther(r.Context(), db.HandleTakenByOtherParams{
+		Handle: editForm.Handle,
+		Uid:    dataTemplate.User.Uid,
+	})
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	editForm.CheckField(!taken, "handle", "*Handle already exists!")
+	if !editForm.IsValid() {
+		app.patchFieldErrors(w, r, editForm.FieldErrors)
+		return
+	}
+
+	if err := app.queries.UpdateProfile(r.Context(), db.UpdateProfileParams{
+		Name:   editForm.Name,
+		Handle: editForm.Handle,
+		Bio:    editForm.Bio,
+		Uid:    dataTemplate.User.Uid,
+	}); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	sse := datastar.NewSSE(w, r)
+	sse.ExecuteScript(`
+		window.location = ` + strconv.Quote("/"+editForm.Handle))
+}
+
+/*
+************************************************************
 ********************** 404 Handlers ************************
 ************************************************************
  */
@@ -259,6 +359,7 @@ func (app *application) getSignup(w http.ResponseWriter, r *http.Request) {
 // signup ko handler k
 type userSignupForm struct {
 	Name                string   `form:"name"`
+	Handle              string   `form:"handle"`
 	Email               string   `form:"email"`
 	Password            string   `form:"password"`
 	PasswordRepeat      string   `form:"repeat-password"`
@@ -277,6 +378,7 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 	// validation suru vayo yo bata
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Email), "Email", "*Email cant be empty!")
 	signupForm.CheckField(signupForm.Matches(signupForm.Email, validator.EmailRx), "Email", "*Email address not valid!")
+	signupForm.CheckField(signupForm.NotBlank(signupForm.Handle), "Handle", "*Handle cant be empty!")
 	signupForm.CheckField(signupForm.NotBlank(signupForm.Name), "Name", "*Name cant be empty!")
 	signupForm.CheckField(signupForm.Matches(signupForm.Name, validator.NameRx), "Name", "*Name must contain only letters, numbers, and spaces!")
 	signupForm.CheckField(signupForm.NotEmpty(signupForm.Category), "Category", "*Select three categories!")
@@ -292,13 +394,15 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 		app.patchFieldErrors(w, r, signupForm.FieldErrors)
 		return
 	}
-	if err := signupForm.CheckFieldWithErr(func() (bool, error) {
-		found, err := app.queries.EmailTaken(r.Context(), signupForm.Email)
-		return !found, err
-	}, "Email", "*Email already taken!"); err != nil {
-		app.serverError(w, r, err)
-		return
+	check, err := app.queries.CheckUserExists(r.Context(), db.CheckUserExistsParams{Email: signupForm.Email, Handle: signupForm.Handle})
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			app.serverError(w, r, err)
+			return
+		}
 	}
+	signupForm.CheckField(!check.HandleExists, "Handle", "*Handle already exists!")
+	signupForm.CheckField(!check.EmailExists, "Email", "*Email already exists!")
 	if !signupForm.IsValid() {
 		app.patchFieldErrors(w, r, signupForm.FieldErrors)
 		return
@@ -312,7 +416,7 @@ func (app *application) postSignup(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, r, errTx)
 		return
 	}
-	id, err := qtx.SignupUser(r.Context(), db.SignupUserParams{Name: signupForm.Name, Email: signupForm.Email, Password: signupForm.Password})
+	id, err := qtx.SignupUser(r.Context(), db.SignupUserParams{Name: signupForm.Name, Handle: signupForm.Handle, Email: signupForm.Email, Password: signupForm.Password})
 	if err != nil {
 		app.serverError(w, r, err)
 		return
@@ -383,7 +487,6 @@ func (app *application) postLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	app.sessionManager.Put(r.Context(), "authenticatedUserID", user.Uid)
-	app.sessionManager.Put(r.Context(), "authenticatedUserName", user.Name)
 	if err := app.manualSaveSession(w, r); err != nil {
 		app.serverError(w, r, err)
 		return
@@ -401,7 +504,6 @@ func (app *application) logOut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	app.sessionManager.Remove(r.Context(), "authenticatedUserID")
-	app.sessionManager.Remove(r.Context(), "authenticatedUserName")
 
 	if err := app.manualSaveSession(w, r); err != nil {
 		app.serverError(w, r, err)

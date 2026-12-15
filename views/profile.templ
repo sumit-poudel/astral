@@ -1,0 +1,48 @@
+package views
+
+import "github.com/sumit-poudel/astral/cmd/web/model"
+
+templ (temp *Tempalate) profile(dataTemplate model.TemplateData, isOwner bool) {
+	<div>
+		<section>
+			@temp.Container() {
+				<div>
+					<div class="flex gap-8 items-center">
+						<div class="text-6xl uppercase bg-primary flex justify-center items-center rounded-full size-20">
+							<div class="text-primary-foreground text-center">{ temp.getUserName(dataTemplate.UserProfile.Name) }</div>
+						</div>
+						<div class="flex flex-col flex-1 gap-2">
+							<div class="text-2xl font-bold capitalize">{ dataTemplate.UserProfile.Name }</div>
+							<div>
+								<div>&#64;{ dataTemplate.UserProfile.Handle }</div>
+								if dataTemplate.UserProfile.Bio != "" {
+									<div class="text-sm text-primary-muted ">{ dataTemplate.UserProfile.Bio }</div>
+								} else {
+									<div class="text-sm text-primary-muted ">404 no bio found</div>
+								}
+							</div>
+							<div class="flex gap-4 text-sm font-medium text-primary-muted">
+								<div>{ dataTemplate.UserProfile.AssetCount } Assets</div>
+								<div>{ dataTemplate.UserProfile.SalesCount } Sales</div>
+							</div>
+						</div>
+						if isOwner{
+							<a href="/account/edit" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Edit Profile</a>
+						}
+					</div>
+				</div>
+			}
+		</section>
+	</div>
+}
+
+templ (temp *Tempalate) ProfileRenderer(dataTemplate model.TemplateData, isOwner bool) {
+	<html class="">
+		@temp.Head("index - Astral")
+		<body>
+			@temp.NavBar(dataTemplate)
+			@temp.profile(dataTemplate, isOwner)
+			@temp.Footer("2025")
+		</body>
+	</html>
+}

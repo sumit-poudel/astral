@@ -26,6 +26,13 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
 
+  valkey:
+    image: valkey/valkey:latest
+    container_name: valkey
+    ports:
+      - '6379:6379'
+    restart: 'no'
+
   rustfs:
     image: rustfs/rustfs:latest
     container_name: rustfs

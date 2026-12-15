@@ -15,6 +15,7 @@ func (app *application) router() http.Handler {
 	dynamic := alice.New(app.sessionManager.LoadAndSave, app.authenticate)
 
 	mux.Handle("GET /{$}", dynamic.ThenFunc(app.getIndex))
+	mux.Handle("GET /{handel}", dynamic.ThenFunc(app.profile))
 	mux.Handle("GET /product/{id}", dynamic.ThenFunc(app.getProduct))
 	mux.Handle("GET /login", dynamic.ThenFunc(app.getLogin))
 	mux.Handle("POST /login", dynamic.ThenFunc(app.postLogin))
@@ -23,6 +24,8 @@ func (app *application) router() http.Handler {
 
 	protected := dynamic.Append(app.requireAuthentication)
 	mux.Handle("POST /logout", protected.ThenFunc(app.logOut))
+	mux.Handle("GET /account/edit", protected.ThenFunc(app.getEditProfile))
+	mux.Handle("POST /account/edit", protected.ThenFunc(app.postEditProfile))
 	mux.Handle("GET /upload", protected.ThenFunc(app.getUpload))
 	mux.Handle("POST /upload", protected.ThenFunc(app.postUpload))
 

@@ -73,16 +73,32 @@ func (app *application) patchFieldErrors(w http.ResponseWriter, r *http.Request,
 }
 
 func (app *application) newTemplateData(r *http.Request) model.TemplateData {
+	user := db.FetchUserRow{
+		Uid:    0,
+		Name:   "guest",
+		Handle: "guest",
+	}
+	if v, ok := r.Context().Value(userIdContextKey).(int32); ok {
+		user.Uid = v
+	}
+	if v, ok := r.Context().Value(userNameContextKey).(string); ok {
+		user.Name = v
+	}
+	if v, ok := r.Context().Value(userHandelContextKey).(string); ok {
+		user.Handle = v
+	}
+
 	if app.isAuthenticated(r) {
 		return model.TemplateData{
-			UserName:        r.Context().Value(userNameContextKey).(string),
-			UserID:          r.Context().Value(userIdContextKey).(int32),
+			User:            user,
+			UserProfile:     db.GetPublicProfileRow{},
 			Products:        []db.GetProductsRow{},
 			Product:         db.GetProductRow{},
 			IsAuthenticated: true,
 		}
 	}
 	return model.TemplateData{
+		User:            user,
 		IsAuthenticated: false,
 	}
 }

@@ -1,5 +1,15 @@
 -- name: InsertProduct :exec
-INSERT INTO product (pname,product,cover,description,seller_id,price,discount) VALUES ($1,$2,$3,$4,$5,$6,$7);
+INSERT INTO product (
+    pname,
+    product,
+    cover,
+    description,
+    seller_id,
+    price,
+    discount,
+    category_id
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: ProductNameTaken :one
 SELECT EXISTS (SELECT 1 FROM product WHERE pname = $1 AND seller_id = $2) AS found;

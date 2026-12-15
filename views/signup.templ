@@ -1,7 +1,7 @@
 package views
 
 templ (temp *Tempalate) signup() {
-	<div class="flex h-screen w-screen shrink-0">
+	<div class="flex shrink-0" style="height:100dvh;width:100%;overflow:hidden">
 		<div class="bg-secondary-darker flex-1 p-10 box-border flex flex-col justify-between h-full text-secondary-foreground">
 			<div class="flex justify-between">
 				<div class="flex gap-2 items-end">
@@ -64,43 +64,53 @@ templ (temp *Tempalate) signup() {
 				</div>
 			</div>
 		</div>
-		<div class="bg-surface flex-1 p-10 box-border flex flex-col justify-center items-center h-full text-foreground">
-			<div class="w-2/3 h-full">
-				<div class="capitalize flex items-center gap-2 text-secondary-darker w-fit border p-1 px-2 rounded-full text-sm bg-secondary-darker-transparent font-semibold border-secondary-darker-hover"><div class="size-2 rounded-full bg-secondary-darker animate-pulse"></div>new studio onboading</div>
-				<h2 class="text-3xl font-bold mt-4">Create your account</h2>
-				<div class="mt-2 font-light">Sign in to buy designs, access your licenses, or manage your shop.</div>
-				<div></div>
+		<div class="bg-surface flex-1 p-10 box-border flex flex-col h-full text-foreground" style="overflow-y:auto;min-height:0">
+			<div style="width:66%;max-width:36rem;margin:auto">
+				<div class="capitalize flex items-center gap-2 text-secondary-darker w-fit border py-1 px-2 rounded-full text-xs bg-secondary-darker-transparent font-semibold border-secondary-darker-hover"><div class="size-2 rounded-full bg-secondary-darker animate-pulse"></div>new studio onboading</div>
+				<h2 class="text-2xl font-bold mt-3">Create your account</h2>
+				<div class="mt-1 text-sm font-light">Sign in to buy designs, access your licenses, or manage your shop.</div>
 				<form
-					class="mt-6 flex flex-col gap-5"
-					data-signals="{Name:'', Email:'', Password:'', Category: '', serverError: '', _passType1: 'password', _passType2: 'password', _category: []}"
+					id="signupForm"
+					class="mt-4 flex flex-col gap-3"
+					data-signals="{Name:'', Handle:'', Email:'', Password:'', Category: '', serverError: '', _passType1: 'password', _passType2: 'password', _category: []}"
 				>
 					<div
 						data-show="$serverError"
 						data-text="$serverError"
-						class="rounded-2xl border border-error bg-error/10 p-3 text-sm text-error"
+						class="rounded-2xl border border-error bg-error/10 p-2 text-sm text-error"
 						style="display: none"
 					></div>
-					<div class="flex flex-col gap-2">
+					<div class="flex flex-col gap-1">
 						<div class="relative">
 							<label for="name" class="text-sm text-primary tracking-wide">Legal or Studio Name</label>
 							<span class="text-secondary-darker absolute right-0 top-0 truncate max-w-full text-sm z-10" style="display:none" data-show="$Name !=''" data-text="$Name"></span>
 						</div>
-						<input type="text" name="name" id="name" placeholder="your studio" class="border bg-surface-subtle border-border-button shadow rounded-full p-2 pl-6 focus:outline-none focus:ring-2 focus:ring-secondary-darker focus:border-transparent"/>
+						<input type="text" name="name" id="name" placeholder="your studio" class="border bg-surface-subtle border-border-button shadow rounded-full p-1.5 pl-4 text-sm focus:outline-none focus:ring-2 focus:ring-secondary-darker focus:border-transparent"/>
 					</div>
-					<div class="flex flex-col gap-2">
+					<div class="flex flex-col gap-1">
+						<div class="relative">
+							<label for="handle" class="text-sm text-primary tracking-wide">Studio Handle</label>
+							<span class="text-secondary-darker absolute right-0 top-0 truncate max-w-full text-sm z-10" style="display:none" data-show="$Handle != ''" data-text="$Handle"></span>
+						</div>
+						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex items-center gap-1 p-1.5 pl-4 text-sm focus-within:ring-2 focus-within:ring-secondary-darker focus-within:border-transparent">
+							<span class="font-mono text-foreground-muted shrink-0">astral.design/@</span>
+							<input type="text" name="handle" id="handle" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourstudio" class="min-w-0 flex-1 focus:outline-none"/>
+						</div>
+					</div>
+					<div class="flex flex-col gap-1">
 						<div class="relative">
 							<label for="email" class="text-sm text-primary tracking-wide">Work or Studio email</label>
 							<span class="text-secondary-darker absolute right-0 top-0 truncate max-w-full text-sm z-10" style="display:none" data-show="$Email != ''" data-text="$Email"></span>
 						</div>
-						<input type="text" name="email" id="email" placeholder="you@example.com" class="border bg-surface-subtle border-border-button shadow rounded-full p-2 pl-6 focus:outline-none focus:ring-2 focus:ring-secondary-darker focus:border-transparent"/>
+						<input type="text" name="email" id="email" placeholder="you@example.com" class="border bg-surface-subtle border-border-button shadow rounded-full p-1.5 pl-4 text-sm focus:outline-none focus:ring-2 focus:ring-secondary-darker focus:border-transparent"/>
 					</div>
-					<div class="flex flex-col gap-2">
+					<div class="flex flex-col gap-1">
 						<div class="relative">
 							<span class="text-sm text-primary tracking-wide">Choose your flavours (max 3)</span>
 							<span class="text-secondary-darker absolute right-0 top-0 truncate max-w-full text-sm z-10" style="display:none" data-show="$Category != ''" data-text="$Category"></span>
 						</div>
 						<div
-							class="mt-2 flex flex-wrap gap-2 text-xs font-medium"
+							class="flex flex-wrap gap-1.5 text-xs font-medium"
 							data-on:change="
 								const input = evt.target.closest('input[type=checkbox]');
 								if(!input) return;
@@ -117,82 +127,86 @@ templ (temp *Tempalate) signup() {
 								}
 							"
 						>
-							<label data-id="1" class="pill">
-								<input type="checkbox" name="category" value="1" />
+							<label data-id="1" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="1"/>
 								<span>Digital Painting</span>
 							</label>
-							<label data-id="2" class="pill">
-								<input type="checkbox" name="category" value="2" />
+							<label data-id="2" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="2"/>
 								<span>Digital Illustration</span>
 							</label>
-							<label data-id="3" class="pill">
-								<input type="checkbox" name="category" value="3" />
+							<label data-id="3" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="3"/>
 								<span>Concept Art</span>
 							</label>
-							<label data-id="4" class="pill">
-								<input type="checkbox" name="category" value="4" />
+							<label data-id="4" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="4"/>
 								<span>Character Art</span>
 							</label>
-							<label data-id="5" class="pill">
-								<input type="checkbox" name="category" value="5" />
+							<label data-id="5" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="5"/>
 								<span>3D Art</span>
 							</label>
-							<label data-id="6" class="pill">
-								<input type="checkbox" name="category" value="6" />
+							<label data-id="6" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="6"/>
 								<span>Pixel Art</span>
 							</label>
-							<label data-id="7" class="pill">
-								<input type="checkbox" name="category" value="7" />
+							<label data-id="7" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="7"/>
 								<span>Vector Art</span>
 							</label>
-							<label data-id="8" class="pill">
-								<input type="checkbox" name="category" value="8" />
+							<label data-id="8" class="pill py-1 px-3">
+								<input type="checkbox" name="category" value="8"/>
 								<span>AI Art</span>
 							</label>
 						</div>
 					</div>
-					<div class="flex flex-col gap-2">
+					<div class="flex flex-col gap-1">
 						<div class="relative">
 							<label for="password" class="text-sm text-primary tracking-wide">Password</label>
 							<span class="text-secondary-darker absolute right-0 top-0 truncate max-w-full text-sm z-10" style="display:none" data-show="$Password != ''" data-text="$Password"></span>
 						</div>
-						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex justify-center items-center p-2 ">
-							<input data-attr:type="$_passType1" data-bind="password" name="password" id="password" placeholder="Enter your password" class="pl-6  focus:outline-none  focus:border-transparent flex-1"/>
+						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex justify-center items-center p-1.5">
+							<input data-attr:type="$_passType1" data-bind="password" name="password" id="password" placeholder="Enter your password" class="pl-4 text-sm focus:outline-none focus:border-transparent flex-1"/>
 							<div data-on:click="$_passType1='text'" style="display:none" data-show="$_passType1=='password'" class="hover:cursor-pointer">
-								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-foreground-muted">
 									<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"></path>
 									<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
 								</svg>
 							</div>
 							<div data-on:click="$_passType1='password'" style="display:none" data-show="$_passType1=='text'" class="hover:cursor-pointer">
-								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-foreground-muted">
 									<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"></path>
 								</svg>
 							</div>
 						</div>
 					</div>
-					<div class="flex flex-col gap-2">
-						<div>
-							<label for="repeat-password" class="text-sm text-primary tracking-wide">Repeat Password</label>
-						</div>
-						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex justify-center items-center p-2 ">
-							<input data-attr:type="$_passType2" data-bind="repeatPassword" name="repeat-password" id="repeat-password" placeholder="Enter your password again!" class="pl-6 focus:outline-none  focus:border-transparent flex-1"/>
+					<div class="flex flex-col gap-1">
+						<label for="repeat-password" class="text-sm text-primary tracking-wide">Repeat Password</label>
+						<div class="border bg-surface-subtle border-border-button shadow rounded-full flex justify-center items-center p-1.5">
+							<input data-attr:type="$_passType2" data-bind="repeatPassword" name="repeat-password" id="repeat-password" placeholder="Enter your password again!" class="pl-4 text-sm focus:outline-none focus:border-transparent flex-1"/>
 							<div data-on:click="$_passType2='text'" style="display:none" data-show="$_passType2=='password'" class="hover:cursor-pointer">
-								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-foreground-muted">
 									<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"></path>
 									<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
 								</svg>
 							</div>
 							<div data-on:click="$_passType2='password'" style="display:none" data-show="$_passType2=='text'" class="hover:cursor-pointer">
-								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 text-foreground-muted">
+								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-foreground-muted">
 									<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"></path>
 								</svg>
 							</div>
 						</div>
 					</div>
-					<button data-attr:disabled="$password != $repeatPassword" data-on:click="$Name = ''; $Email = ''; $Password = ''; $Category = ''; $serverError = ''; @post('/signup', {contentType: 'form'})" class="bg-primary disabled:bg-primary-muted text-secondary-foreground font-semibold py-3 rounded-full hover:cursor-pointer">Create Astral Account</button>
+					<button
+						data-on:click="$Name = ''; $Handle = ''; $Email = ''; $Password = ''; $Category = ''; $serverError = ''; @post('/signup', {contentType: 'form',selector: '#signupForm'})"
+						type="button"
+						form="signupForm"
+						data-attr:disabled="$password != $repeatPassword"
+						class="bg-primary disabled:bg-primary-muted text-secondary-foreground text-sm font-semibold py-2 rounded-full hover:cursor-pointer"
+					>Create Astral Account</button>
 				</form>
-				<div class="text-center my-5 text-sm font-light">Already registered? <a class="text-secondary-darker font-normal" href="/login">Sign in</a></div>
+				<div class="text-center mt-4 text-sm font-light">Already registered? <a class="text-secondary-darker font-normal" href="/login">Sign in</a></div>
 			</div>
 		</div>
 	</div>

@@ -30,7 +30,7 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 				</div>
 				<div class="flex gap-4 items-start">
 					<div class="bg-surface-subtle rounded-2xl  shadow flex-1">
-						<form id="uploadForm" enctype="multipart/form-data" class="w-full font-sans text-foreground" method="POST" action="/upload" data-on:submit="$name = ''; $description = ''; $category = ''; $price = ''; $cover = ''; $product = ''; $serverError = ''; @post('/upload', {contentType: 'form'})">
+						<form id="uploadForm" enctype="multipart/form-data" class="w-full font-sans text-foreground" data-on:submit="$name = ''; $description = ''; $category = ''; $price = ''; $cover = ''; $product = ''; $serverError = ''; @post('/upload', {contentType: 'form'})">
 							<div
 								data-show="$serverError != ''"
 								data-text="$serverError"
@@ -149,7 +149,7 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 										></span>
 									</div>
 								</header>
-								<div class="flex flex-col items-center gap-3 rounded-lg px-6 py-10 text-center">
+								<div class="flex flex-col items-center gap-3 rounded-lg bg-surface-foreground px-6 py-10 text-center">
 									<p class="text-xs text-foreground-muted">Upload your product here</p>
 									<label class="pill active-pill cursor-pointer text-sm font-medium">
 										<span data-show="$productFileName == ''">Choose Files</span>
@@ -200,11 +200,11 @@ templ (temp *Tempalate) upload(data model.TemplateData) {
 						</div>
 						<h2 data-text="$draftName || 'Untitled'" class="mt-4 text-3xl font-bold leading-tight tracking-tight"></h2>
 						<div class="mt-5 flex items-center gap-3">
-							<div class="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted text-sm uppercase font-bold">{ temp.getUserName(data.UserName) }</div>
+							<div class="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted text-sm uppercase font-bold">{ temp.getUserName(data.User.Name) }</div>
 							<div class="min-w-0 flex-1 text-sm">
 								<div class="flex items-center gap-1">
 									<span class="text-foreground-muted">by</span>
-									<span class="font-semibold">{ data.UserName }</span>
+									<span class="font-semibold">{ data.User.Name}</span>
 									<svg class="size-4 text-tertiary" viewBox="0 0 24 24" fill="currentColor">
 										<path d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3 3.2.1L12 1.5z"></path>
 										<path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>

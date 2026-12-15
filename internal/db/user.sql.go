@@ -9,58 +9,164 @@ import (
 	"context"
 )
 
-const emailTaken = `-- name: EmailTaken :one
-SELECT EXISTS ( SELECT 1 FROM users WHERE email = $1 ) AS found
+const checkUserExists = `-- name: CheckUserExists :one
+SELECT
+    EXISTS (SELECT 1 FROM users u WHERE u.email = $1) AS email_exists,
+    EXISTS (SELECT 1 FROM users u WHERE u.handle = $2) AS handle_exists
 `
 
-func (q *Queries) EmailTaken(ctx context.Context, email string) (bool, error) {
-	row := q.db.QueryRow(ctx, emailTaken, email)
-	var found bool
-	err := row.Scan(&found)
-	return found, err
+type CheckUserExistsParams struct {
+	Email  string
+	Handle string
 }
 
-const exists = `-- name: Exists :one
-SELECT EXISTS (SELECT 1 FROM users WHERE uid = $1 ) AS found
+type CheckUserExistsRow struct {
+	EmailExists  bool
+	HandleExists bool
+}
+
+func (q *Queries) CheckUserExists(ctx context.Context, arg CheckUserExistsParams) (CheckUserExistsRow, error) {
+	row := q.db.QueryRow(ctx, checkUserExists, arg.Email, arg.Handle)
+	var i CheckUserExistsRow
+	err := row.Scan(&i.EmailExists, &i.HandleExists)
+	return i, err
+}
+
+const fetchUser = `-- name: FetchUser :one
+SELECT uid, name, handle FROM users WHERE uid = $1
 `
 
-func (q *Queries) Exists(ctx context.Context, uid int32) (bool, error) {
-	row := q.db.QueryRow(ctx, exists, uid)
-	var found bool
-	err := row.Scan(&found)
-	return found, err
+type FetchUserRow struct {
+	Uid    int32
+	Name   string
+	Handle string
+}
+
+func (q *Queries) FetchUser(ctx context.Context, uid int32) (FetchUserRow, error) {
+	row := q.db.QueryRow(ctx, fetchUser, uid)
+	var i FetchUserRow
+	err := row.Scan(&i.Uid, &i.Name, &i.Handle)
+	return i, err
+}
+
+const getPublicProfile = `-- name: GetPublicProfile :one
+SELECT u.uid, u.name, u.handle, u.bio,
+       (SELECT COUNT(*) FROM product p WHERE p.seller_id = u.uid) AS asset_count,
+       (SELECT COUNT(*) FROM sales s JOIN product p ON p.pid = s.pid
+         WHERE p.seller_id = u.uid AND s.is_paid) AS sales_count
+FROM users u
+WHERE u.handle = $1
+`
+
+type GetPublicProfileRow struct {
+	Uid        int32
+	Name       string
+	Handle     string
+	Bio        string
+	AssetCount int64
+	SalesCount int64
+}
+
+func (q *Queries) GetPublicProfile(ctx context.Context, handle string) (GetPublicProfileRow, error) {
+	row := q.db.QueryRow(ctx, getPublicProfile, handle)
+	var i GetPublicProfileRow
+	err := row.Scan(
+		&i.Uid,
+		&i.Name,
+		&i.Handle,
+		&i.Bio,
+		&i.AssetCount,
+		&i.SalesCount,
+	)
+	return i, err
+}
+
+const handleTakenByOther = `-- name: HandleTakenByOther :one
+SELECT EXISTS (
+    SELECT 1 FROM users u
+    WHERE u.handle = $1 AND u.uid <> $2
+)
+`
+
+type HandleTakenByOtherParams struct {
+	Handle string
+	Uid    int32
+}
+
+func (q *Queries) HandleTakenByOther(ctx context.Context, arg HandleTakenByOtherParams) (bool, error) {
+	row := q.db.QueryRow(ctx, handleTakenByOther, arg.Handle, arg.Uid)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const loginUser = `-- name: LoginUser :one
-SELECT uid, name, password FROM users WHERE email = $1
+SELECT uid, name, password, handle, bio FROM users WHERE email = $1
 `
 
 type LoginUserRow struct {
 	Uid      int32
 	Name     string
 	Password string
+	Handle   string
+	Bio      string
 }
 
 func (q *Queries) LoginUser(ctx context.Context, email string) (LoginUserRow, error) {
 	row := q.db.QueryRow(ctx, loginUser, email)
 	var i LoginUserRow
-	err := row.Scan(&i.Uid, &i.Name, &i.Password)
+	err := row.Scan(
+		&i.Uid,
+		&i.Name,
+		&i.Password,
+		&i.Handle,
+		&i.Bio,
+	)
 	return i, err
 }
 
 const signupUser = `-- name: SignupUser :one
-INSERT INTO users (name,email,password) VALUES ($1,$2,$3) RETURNING uid
+INSERT INTO users (name,email,password,handle) VALUES ($1,$2,$3,$4) RETURNING uid
 `
 
 type SignupUserParams struct {
 	Name     string
 	Email    string
 	Password string
+	Handle   string
 }
 
 func (q *Queries) SignupUser(ctx context.Context, arg SignupUserParams) (int32, error) {
-	row := q.db.QueryRow(ctx, signupUser, arg.Name, arg.Email, arg.Password)
+	row := q.db.QueryRow(ctx, signupUser,
+		arg.Name,
+		arg.Email,
+		arg.Password,
+		arg.Handle,
+	)
 	var uid int32
 	err := row.Scan(&uid)
 	return uid, err
+}
+
+const updateProfile = `-- name: UpdateProfile :exec
+UPDATE users
+SET name = $1, handle = $2, bio = $3
+WHERE uid = $4
+`
+
+type UpdateProfileParams struct {
+	Name   string
+	Handle string
+	Bio    string
+	Uid    int32
+}
+
+func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) error {
+	_, err := q.db.Exec(ctx, updateProfile,
+		arg.Name,
+		arg.Handle,
+		arg.Bio,
+		arg.Uid,
+	)
+	return err
 }

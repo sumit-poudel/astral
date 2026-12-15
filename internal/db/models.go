@@ -101,6 +101,8 @@ type User struct {
 	Password  string
 	Type      EnmUsersType
 	CreatedAt pgtype.Timestamptz
+	Handle    string
+	Bio       string
 }
 
 type UserCategory struct {

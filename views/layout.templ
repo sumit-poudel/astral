@@ -52,24 +52,88 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 					</svg>
 				</div>
 				<hr class="border-border-button border h-4"/>
-				<div>
-					<div data-signals="{dropdown: false}" class="relative bg-primary-foreground p-1 rounded-full flex justify-between items-center border-2 border-surface-muted">
+				<div data-signals="{dropdown: false}">
+					<div data-on:click="$dropdown = !$dropdown" data-on:click__outside="$dropdown = false" class="relative hover:cursor-pointer bg-primary-foreground p-1 rounded-full flex justify-between items-center border-2 border-surface-muted">
+						<button class="text-xs uppercase hover:cursor-pointer bg-primary rounded-full size-7 p-2 text-primary-foreground text-center">{ temp.getUserName(dataTemplate.User.Name) }</button>
+						<div class="p-1 font-light text-sm w-fit max-w-16 overflow-hidden text-ellipsis whitespace-nowrap">
+							{ dataTemplate.User.Name }
+						</div>
 						if dataTemplate.IsAuthenticated {
-							<button data-on:click="$dropdown = !$dropdown" data-on:click__outside="$dropdown = false" class="text-xs uppercase hover:cursor-pointer bg-primary rounded-full size-7 p-2 text-primary-foreground text-center">{ temp.getUserName(dataTemplate.UserName) }</button>
-							<div class="p-1 font-light text-sm w-fit max-w-16 overflow-hidden text-ellipsis whitespace-nowrap">
-								{ dataTemplate.UserName }
-							</div>
 							<div data-show="$dropdown == true" style="display: none" class="absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
-								<a href="/profile" class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted">Profile</a>
-								<a href="/upload" class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted">Upload</a>
-								<div class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted hover:cursor-pointer" data-on:click="@post('/logout')">Logout</div>
+								<a
+									href={ "/" + dataTemplate.User.Handle }
+									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
+								>
+									<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 shrink-0 text-muted-foreground ">
+										<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"></path>
+									</svg>
+									<span>Profile</span>
+								</a>
+								<a
+									href="/upload"
+									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
+								>
+									<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 shrink-0 text-muted-foreground ">
+										<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"></path>
+									</svg>
+									<span>Upload</span>
+								</a>
+								<div
+									data-on:click="@post('/logout')"
+									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
+								>
+									<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 shrink-0 text-muted-foreground ">
+										<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"></path>
+									</svg>
+									<span>logout</span>
+								</div>
 							</div>
 						} else {
-							<button data-on:click="$dropdown = !$dropdown" data-on:click__outside="$dropdown = false" class="text-xs uppercase hover:cursor-pointer bg-primary rounded-full size-7 p-2 text-primary-foreground text-center">G</button>
-							<div class="p-1 font-light text-sm w-fit max-w-16">guest</div>
-							<div data-show="$dropdown == true" style="display: none" class="absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
-								<a href="/login" class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted">Login</a>
-								<a href="/signup" class="px-4 py-2 text-sm text-foreground hover:bg-surface-muted">Sign in</a>
+							<div
+								data-show="$dropdown == true"
+								style="display: none"
+								class="absolute right-0 top-full z-50 mt-2 flex w-48 flex-col rounded-xl border border-border bg-surface-subtle p-2 shadow-xl"
+							>
+								<a
+									href="/login"
+									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										fill="none"
+										viewBox="0 0 24 24"
+										stroke-width="1.7"
+										stroke="currentColor"
+										class="size-5 shrink-0 text-muted-foreground"
+									>
+										<path
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25"
+										></path>
+									</svg>
+									<span>Log in</span>
+								</a>
+								<a
+									href="/signup"
+									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										fill="none"
+										viewBox="0 0 24 24"
+										stroke-width="1.7"
+										stroke="currentColor"
+										class="size-5 shrink-0 text-muted-foreground"
+									>
+										<path
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z"
+										></path>
+									</svg>
+									<span>Sign up</span>
+								</a>
 							</div>
 						}
 					</div>
@@ -145,7 +209,7 @@ templ (temp *Tempalate) Footer(year string) {
 
 templ (temp *Tempalate) ProductGrid(products []db.GetProductsRow) {
 	for _, product := range products {
-		<a href={ `/product/`+temp.toString(product.Pid) } class="w-full">
+		<a href={ `/product/` + temp.toString(product.Pid) } class="w-full">
 			<div class="flex flex-col gap-2 font-mono">
 				<div class="w-full h-50 rounded-2xl overflow-hidden">
 					<img src={ temp.CoverURL(product.Cover) } alt={ product.Pname } class="w-full h-full object-fill"/>

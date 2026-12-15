@@ -104,7 +104,17 @@ func (q *Queries) GetProducts(ctx context.Context, arg GetProductsParams) ([]Get
 }
 
 const insertProduct = `-- name: InsertProduct :exec
-INSERT INTO product (pname,product,cover,description,seller_id,price,discount) VALUES ($1,$2,$3,$4,$5,$6,$7)
+INSERT INTO product (
+    pname,
+    product,
+    cover,
+    description,
+    seller_id,
+    price,
+    discount,
+    category_id
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type InsertProductParams struct {
@@ -115,6 +125,7 @@ type InsertProductParams struct {
 	SellerID    int32
 	Price       int32
 	Discount    int32
+	CategoryID  int32
 }
 
 func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) error {
@@ -126,6 +137,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) er
 		arg.SellerID,
 		arg.Price,
 		arg.Discount,
+		arg.CategoryID,
 	)
 	return err
 }
