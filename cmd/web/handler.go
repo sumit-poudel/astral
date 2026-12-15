@@ -42,6 +42,9 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 	if err := app.decodeMultipartForm(w, r, uploadForm); err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			app.clientError(w, http.StatusRequestEntityTooLarge)
+			uploadForm.AddFieldError("cover", "*Cover file must be less than 5MB in size.")
+			uploadForm.AddFieldError("product", "*Product file must be less than 5MB in size.")
+			app.patchFieldErrors(w, r, uploadForm.FieldErrors)
 			return
 		}
 		app.clientError(w, http.StatusUnprocessableEntity)
@@ -59,8 +62,8 @@ func (app *application) postUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer product.Close()
-	uploadForm.CheckField(uploadForm.ValidateUploadFile(coverHeader), "cover", "*Cover file must be a valid image file (JPEG, PNG) and less than 5MB in size.")
-	uploadForm.CheckField(uploadForm.ValidateUploadFile(productHeader), "product", "*Product file must be a valid image file (JPEG, PNG) and less than 5MB in size.")
+	uploadForm.CheckField(uploadForm.ValidateUploadFile(coverHeader), "cover", "*Cover file must be a valid image file (JPEG, PNG).")
+	uploadForm.CheckField(uploadForm.ValidateUploadFile(productHeader), "product", "*Product file must be a valid image file (JPEG, PNG).")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Name), "name", "*Name cannot be empty.")
 	uploadForm.CheckField(uploadForm.NotBlank(uploadForm.Category), "category", "*Category cannot be empty.")
 	uploadForm.CheckField(uploadForm.IsValidCategory(uploadForm.Category), "category", "*Invalid category selected!")
