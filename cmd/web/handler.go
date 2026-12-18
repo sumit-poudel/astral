@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -9,12 +10,36 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/starfederation/datastar-go/datastar"
 	"github.com/sumit-poudel/astral/internal/db"
+	"github.com/sumit-poudel/astral/internal/soc"
 	"github.com/sumit-poudel/astral/internal/validator"
 )
+
+/*
+************************************************************
+************************ Socket Handlers *******************
+************************************************************
+ */
+
+func (app *application) ws(w http.ResponseWriter, r *http.Request) {
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+		InsecureSkipVerify: true,
+	})
+	if err != nil {
+		app.logger.Error("failed to accept websocket connection", "err", err)
+		return
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	client := soc.NewClient(app.hub, int32(20), conn)
+	app.hub.Register(client)
+	go client.WritePump(ctx)
+	client.ReadPump(ctx)
+}
 
 /*
 ************************************************************

@@ -18,6 +18,7 @@ import (
 	"github.com/lmittmann/tint"
 	"github.com/sumit-poudel/astral/internal/bucket"
 	"github.com/sumit-poudel/astral/internal/db"
+	"github.com/sumit-poudel/astral/internal/soc"
 	"github.com/sumit-poudel/astral/views"
 )
 
@@ -25,6 +26,7 @@ type application struct {
 	logger         *slog.Logger
 	pgxPool        *pgxpool.Pool
 	queries        *db.Queries
+	hub            *soc.Hub
 	sessionManager *scs.SessionManager
 	formDecoder    *form.Decoder
 	bucket         bucket.BucketModelInterface
@@ -33,12 +35,12 @@ type application struct {
 
 func main() {
 	const LevelTrace = slog.LevelDebug - 4
-	logger := slog.New(tint.NewTextHandler(os.Stdout,&tint.Options{
+	logger := slog.New(tint.NewTextHandler(os.Stdout, &tint.Options{
 		Level: LevelTrace,
 		ReplaceAttr: func(groups []string, attr slog.Attr) slog.Attr {
-			if attr.Value.Kind() == slog.KindAny{
-				if _,ok := attr.Value.Any().(error);ok{
-					return tint.Attr(9,attr)
+			if attr.Value.Kind() == slog.KindAny {
+				if _, ok := attr.Value.Any().(error); ok {
+					return tint.Attr(9, attr)
 				}
 			}
 			return attr
@@ -71,6 +73,7 @@ func main() {
 		logger:         logger,
 		pgxPool:        pool,
 		queries:        db.New(pool),
+		hub:            soc.NewHub(logger),
 		sessionManager: sessionManager,
 		formDecoder:    form.NewDecoder(),
 		bucket: &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) {
