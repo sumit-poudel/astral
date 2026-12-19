@@ -8,4 +8,6 @@ type TemplateData struct {
 	IsAuthenticated bool
 	Products        []db.GetProductsRow
 	Product         db.GetProductRow
+	DMSidebar       []db.GetDMSidebarRow
+	SelectedRoom    string
 }

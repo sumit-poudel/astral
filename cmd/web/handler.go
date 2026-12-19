@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/starfederation/datastar-go/datastar"
+	"github.com/sumit-poudel/astral/cmd/web/model"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/internal/soc"
 	"github.com/sumit-poudel/astral/internal/validator"
@@ -26,6 +27,7 @@ import (
  */
 
 func (app *application) ws(w http.ResponseWriter, r *http.Request) {
+	dataTemplate := app.newTemplateData(r)
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
 		InsecureSkipVerify: true,
 	})
@@ -35,10 +37,47 @@ func (app *application) ws(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	client := soc.NewClient(app.hub, int32(20), conn)
+	client := soc.NewClient(app.hub, int(dataTemplate.User.Uid), conn)
 	app.hub.Register(client)
 	go client.WritePump(ctx)
 	client.ReadPump(ctx)
+}
+
+func (app *application) getInbox(w http.ResponseWriter, r *http.Request) {
+	app.renderInbox(w, r, app.newTemplateData(r))
+}
+
+func (app *application) getInboxWithRoom(w http.ResponseWriter, r *http.Request) {
+	dataTemplate := app.newTemplateData(r)
+
+	roomID := r.PathValue("roomid")
+	exists, err := app.queries.CheckRoomExists(r.Context(), roomID)
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	if !exists {
+		app.notFound(w, r)
+		return
+	}
+	dataTemplate.SelectedRoom = roomID
+
+	app.renderInbox(w, r, dataTemplate)
+}
+
+func (app *application) renderInbox(w http.ResponseWriter, r *http.Request, dataTemplate model.TemplateData) {
+	dms, err := app.queries.GetDMSidebar(r.Context(), db.GetDMSidebarParams{
+		Uid:    dataTemplate.User.Uid,
+		Limit:  30,
+		Offset: 0,
+	})
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	dataTemplate.DMSidebar = dms
+
+	app.template.InboxRenderer(dataTemplate).Render(r.Context(), w)
 }
 
 /*

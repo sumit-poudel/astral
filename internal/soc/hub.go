@@ -9,13 +9,13 @@ import (
 
 type Hub struct {
 	mu      sync.RWMutex
-	clients map[int32]map[*Client]bool
+	clients map[int]map[*Client]bool
 	log     *slog.Logger
 }
 
 func NewHub(log *slog.Logger) *Hub {
 	return &Hub{
-		clients: make(map[int32]map[*Client]bool),
+		clients: make(map[int]map[*Client]bool),
 		log:     log,
 	}
 }
@@ -42,7 +42,26 @@ func (hub *Hub) UnRegister(client *Client) {
 	}
 }
 
-func (hub *Hub) SendToUser(userID int32, msg Event) {
+func (hub *Hub) Route(client *Client, evt Event) {
+	switch evt.Type {
+	case EvtSendMessage:
+		var paylod Message
+		if err := evt.Decode(&paylod); err != nil {
+			hub.log.Error("Failed to decode payload", "error", err)
+			return
+		}
+		outbound, err := PrepareOutBoundMessage(paylod)
+		if err != nil {
+			hub.log.Error("Failed to prepare outbound message", "error", err)
+			return
+		}
+		hub.sendToUser(paylod.To, outbound)
+	default:
+		client.Conn.Close(websocket.StatusUnsupportedData, "unsupported event type")
+	}
+}
+
+func (hub *Hub) sendToUser(userID int, msg Event) {
 	hub.mu.RLock()
 	defer hub.mu.RUnlock()
 	for c := range hub.clients[userID] {

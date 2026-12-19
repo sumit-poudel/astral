@@ -1,6 +1,8 @@
 package views
 
-import "fmt"
+import (
+	"fmt"
+)
 
 func (temp *Tempalate) getUserName(username string) string {
 	if username == "" {

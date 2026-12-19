@@ -28,33 +28,21 @@ func (temp *Tempalate) inbox(dataTemplate model.TemplateData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div><section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"h-full min-h-0 p-4 sm:p-6 lg:p-8\"><section class=\"mx-auto flex h-full min-h-0 w-full max-w-7xl overflow-hidden rounded-2xl border-2 border-border bg-secondary-foreground\"><div class=\"hidden min-h-0 w-72 shrink-0 flex-col gap-2 overflow-y-auto border-r-2 border-border p-4 md:flex\"><div class=\"text-xl font-semibold mb-2\">Messages</div><div class=\"flex items-center w-full border bg-surface-foreground border-border-button shadow rounded-full py-1 pl-6 pr-4 gap-2 mb-2\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-4 shrink-0\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z\"></path></svg> <input type=\"text\" name=\"search\" placeholder=\"Search\" class=\"focus:outline-none w-full overflow-clip\"></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Var2 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"bg-secondary-foreground border-2 border-border flex rounded-2xl h-full max-h-4/5\"><div class=\"w-full max-w-xs border-r-2 border-border flex flex-col gap-2 p-4\"><div class=\"text-xl font-semibold mb-2\">Messages</div><div class=\"flex items-center w-full border bg-surface-foreground border-border-button shadow rounded-full py-1 pl-6 pr-4 gap-2 mb-2\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-4 shrink-0\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z\"></path></svg> <input type=\"text\" name=\"search\" placeholder=\"Search\" class=\"focus:outline-none w-full overflow-clip\"></div><div class=\"py-2\"><div class=\"flex rounded-lg hover:cursor-pointer p-2 items-center gap-4 hover:bg-foreground-subtle\"><div class=\"flex items-center justify-center shrink-0 rounded-full bg-primary text-primary-foreground size-10\"><div>j</div></div><div class=\"flex flex-col gap-1\"><div class=\"text-sm font-semibold\">jdfkjdfkj</div><div class=\"text-xs text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap w-full\">dkjflkdj</div></div></div></div></div><div class=\"flex-1 min-h-0 flex flex-col\"><div class=\"border-b-2 border-border p-4\">Tero dai</div><div class=\"flex-1 min-h-0 overflow-y-auto p-4\">kdjfkdj</div><div class=\"border-t-2 border-border p-3 px-6 shrink-0 flex items-center gap-2\"><input type=\"text\" id=\"message\" name=\"message\" placeholder=\"Type a message...\" class=\"focus:outline-none flex-1 overflow-clip bg-surface-foreground p-2 pl-6 pr-4 rounded-full\"><div class=\"p-2 bg-primary text-primary-foreground rounded-full px-4 flex justify-center items-center gap-2 hover:cursor-pointer\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-4\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"></path></svg> <button id=\"send-message\" class=\"hover:cursor-pointer\">send</button></div></div></div></div>")
+		if len(dataTemplate.DMSidebar) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"px-2 py-1 text-sm text-foreground-muted\">No conversations yet</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			return nil
-		})
-		templ_7745c5c3_Err = temp.Container().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		}
+		templ_7745c5c3_Err = temp.SidebarItems(dataTemplate.DMSidebar, 0, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div><div class=\"flex min-h-0 min-w-0 flex-1 flex-col\"><div class=\"flex flex-col gap-4 h-full min-h-0 flex-1 items-center justify-center overflow-hidden\"><div class=\"text-4xl font-semibold text-foreground-muted\">Select a Conversation</div><div class=\"font-semibold text-foreground-muted\">text now!!</div></div></div></section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -79,7 +67,7 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<html class=\"\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<html class=\"h-full\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -87,7 +75,7 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<body>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<body class=\"flex h-dvh flex-col overflow-hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -95,15 +83,15 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<main class=\"min-h-0 flex-1 overflow-hidden\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		templ_7745c5c3_Err = temp.inbox(dataTemplate).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = temp.Footer("2025").Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<script type=\"module\" src=\"/static/socket.js\"></script></body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</main><script type=\"module\" src=\"/static/socket.js\"></script></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

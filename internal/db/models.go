@@ -58,6 +58,14 @@ type Category struct {
 	Name string
 }
 
+type Conversation struct {
+	Messageid int64
+	Roomid    string
+	Uid       int32
+	Message   string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Product struct {
 	Pid         int32
 	Pname       string
@@ -78,6 +86,20 @@ type Review struct {
 	Message   pgtype.Text
 	Stars     pgtype.Int4
 	CreatedAt pgtype.Timestamptz
+}
+
+type Room struct {
+	Roomid        string
+	DmKey         pgtype.Text
+	LastMessageAt pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+}
+
+type RoomParticipant struct {
+	Roomid            string
+	Uid               int32
+	LastReadMessageid pgtype.Int8
+	JoinedAt          pgtype.Timestamptz
 }
 
 type Sale struct {

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"runtime/debug"
 	"strings"
@@ -95,6 +97,7 @@ func (app *application) newTemplateData(r *http.Request) model.TemplateData {
 			Products:        []db.GetProductsRow{},
 			Product:         db.GetProductRow{},
 			IsAuthenticated: true,
+			DMSidebar:       []db.GetDMSidebarRow{},
 		}
 	}
 	return model.TemplateData{
@@ -129,4 +132,20 @@ func extFor(ct string) string {
 
 func (app *application) trimString(str string) string {
 	return strings.TrimSpace(str)
+}
+
+func (app *application) parseDMKey(dmKey string) (int32, int32, error) {
+	b, err := base64.URLEncoding.DecodeString(dmKey)
+	if err != nil {
+		return 0, 0, err
+	}
+	var a, c int32
+	n, err := fmt.Sscanf(string(b), "%d:%d", &a, &c)
+	if err != nil {
+		return 0, 0, err
+	}
+	if n != 2 {
+		return 0, 0, fmt.Errorf("invalid dmKey format")
+	}
+	return a, c, nil
 }

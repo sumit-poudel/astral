@@ -20,12 +20,12 @@ const (
 type Client struct {
 	closed atomic.Bool
 	Hub    *Hub
-	Uid    int32
+	Uid    int
 	Conn   *websocket.Conn
 	Msg    chan Event
 }
 
-func NewClient(hub *Hub, uid int32, conn *websocket.Conn) *Client {
+func NewClient(hub *Hub, uid int, conn *websocket.Conn) *Client {
 	return &Client{
 		Hub:  hub,
 		Uid:  uid,
@@ -58,8 +58,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 			c.Hub.log.Error("Error reading from websocket", "uid", c.Uid, "error", err)
 			return
 		}
-		// later i will use hub func to route messages here
-		c.Hub.SendToUser(int32(20), msgJson)
+		c.Hub.Route(c, msgJson)
 	}
 }
 
