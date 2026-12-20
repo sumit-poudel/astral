@@ -52,7 +52,7 @@ templ (temp *Tempalate) messageModal(dataTemplate model.TemplateData, isOwner bo
 				</div>
 				<div class=" flex-1 flex flex-col gap-2" id="messages"></div>
 				<div class="flex gap-1">
-					<input id="message" type="text" data-to={ temp.toString(dataTemplate.UserProfile.Uid) } placeholder={ "Message " + dataTemplate.UserProfile.Name + "..." } class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none"/>
+					<input id="message" type="text" data-handle={ dataTemplate.UserProfile.Handle } placeholder={ "Message " + dataTemplate.UserProfile.Name + "..." } class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none"/>
 					<button
 						id="send-message"
 						type="button"
@@ -73,7 +73,7 @@ templ (temp *Tempalate) ProfileRenderer(dataTemplate model.TemplateData, isOwner
 			@temp.messageModal(dataTemplate, isOwner)
 			@temp.Footer("2025")
 			if dataTemplate.IsAuthenticated && !isOwner {
-				<script type="module" src="/static/socket.js"></script>
+				@temp.socketScript()
 			}
 		</body>
 	</html>

@@ -49,6 +49,23 @@ func (q *Queries) FetchUser(ctx context.Context, uid int32) (FetchUserRow, error
 	return i, err
 }
 
+const fetchUserByHandle = `-- name: FetchUserByHandle :one
+SELECT uid, name, handle FROM users WHERE handle = $1
+`
+
+type FetchUserByHandleRow struct {
+	Uid    int32
+	Name   string
+	Handle string
+}
+
+func (q *Queries) FetchUserByHandle(ctx context.Context, handle string) (FetchUserByHandleRow, error) {
+	row := q.db.QueryRow(ctx, fetchUserByHandle, handle)
+	var i FetchUserByHandleRow
+	err := row.Scan(&i.Uid, &i.Name, &i.Handle)
+	return i, err
+}
+
 const getPublicProfile = `-- name: GetPublicProfile :one
 SELECT u.uid, u.name, u.handle, u.bio,
        (SELECT COUNT(*) FROM product p WHERE p.seller_id = u.uid) AS asset_count,

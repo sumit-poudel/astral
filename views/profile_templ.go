@@ -193,14 +193,14 @@ func (temp *Tempalate) messageModal(dataTemplate model.TemplateData, isOwner boo
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if dataTemplate.IsAuthenticated && !isOwner {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div data-show=\"$messageOpen\" style=\"display: none\" class=\"fixed bottom-2 right-2 z-50 h-2/3\"><div class=\"rounded-2xl flex flex-col border-2 border-border bg-surface p-6 h-full shadow-lg\"><div class=\"mb-4 flex items-start justify-between\"><div class=\"text-lg font-semibold\">Message</div><button type=\"button\" data-on:click=\"$messageOpen = false\" class=\"text-xl leading-none hover:cursor-pointer\">×</button></div><div class=\"flex-1 flex flex-col gap-2\" id=\"messages\"></div><div class=\"flex gap-1\"><input id=\"message\" type=\"text\" data-to=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div data-show=\"$messageOpen\" style=\"display: none\" class=\"fixed bottom-2 right-2 z-50 h-2/3\"><div class=\"rounded-2xl flex flex-col border-2 border-border bg-surface p-6 h-full shadow-lg\"><div class=\"mb-4 flex items-start justify-between\"><div class=\"text-lg font-semibold\">Message</div><button type=\"button\" data-on:click=\"$messageOpen = false\" class=\"text-xl leading-none hover:cursor-pointer\">×</button></div><div class=\"flex-1 flex flex-col gap-2\" id=\"messages\"></div><div class=\"flex gap-1\"><input id=\"message\" type=\"text\" data-handle=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var10 string
-			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(temp.toString(dataTemplate.UserProfile.Uid)).Resolve(ctx)
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(dataTemplate.UserProfile.Handle).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/profile.templ`, Line: 55, Col: 90}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/profile.templ`, Line: 55, Col: 82}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -213,7 +213,7 @@ func (temp *Tempalate) messageModal(dataTemplate model.TemplateData, isOwner boo
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Message " + dataTemplate.UserProfile.Name + "...").Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/profile.templ`, Line: 55, Col: 157}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/profile.templ`, Line: 55, Col: 149}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
@@ -274,12 +274,12 @@ func (temp *Tempalate) ProfileRenderer(dataTemplate model.TemplateData, isOwner 
 			return templ_7745c5c3_Err
 		}
 		if dataTemplate.IsAuthenticated && !isOwner {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<script type=\"module\" src=\"/static/socket.js\"></script>")
+			templ_7745c5c3_Err = temp.socketScript().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

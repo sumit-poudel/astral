@@ -28,16 +28,21 @@ import (
 
 func (app *application) ws(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
-	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		InsecureSkipVerify: true,
-	})
+	acceptOpts := &websocket.AcceptOptions{}
+	patterns, err := serverOriginPatterns()
+	if err != nil {
+		app.logger.Error("invalid SERVER_URL", "error", err)
+	} else {
+		acceptOpts.OriginPatterns = patterns
+	}
+	conn, err := websocket.Accept(w, r, acceptOpts)
 	if err != nil {
 		app.logger.Error("failed to accept websocket connection", "err", err)
 		return
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	client := soc.NewClient(app.hub, int(dataTemplate.User.Uid), conn)
+	client := soc.NewClient(app.hub, int(dataTemplate.User.Uid), dataTemplate.User.Handle, conn)
 	app.hub.Register(client)
 	go client.WritePump(ctx)
 	client.ReadPump(ctx)
@@ -47,22 +52,79 @@ func (app *application) getInbox(w http.ResponseWriter, r *http.Request) {
 	app.renderInbox(w, r, app.newTemplateData(r))
 }
 
-func (app *application) getInboxWithRoom(w http.ResponseWriter, r *http.Request) {
-	dataTemplate := app.newTemplateData(r)
+func (app *application) getRoom(w http.ResponseWriter, r *http.Request) {
+	var signals struct {
+		RoomID string `json:"roomid"`
+	}
+	if err := datastar.ReadSignals(r, &signals); err != nil {
+		app.clientError(w, http.StatusBadRequest)
+		return
+	}
 
-	roomID := r.PathValue("roomid")
-	exists, err := app.queries.CheckRoomExists(r.Context(), roomID)
+	roomID := strings.TrimSpace(signals.RoomID)
+	if roomID == "" {
+		app.clientError(w, http.StatusBadRequest)
+		return
+	}
+
+	dataTemplate := app.newTemplateData(r)
+	uid := dataTemplate.User.Uid
+
+	isParticipant, err := app.queries.IsRoomParticipant(r.Context(), db.IsRoomParticipantParams{
+		Roomid: roomID,
+		Uid:    uid,
+	})
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	if !exists {
+	if !isParticipant {
 		app.notFound(w, r)
 		return
 	}
-	dataTemplate.SelectedRoom = roomID
 
-	app.renderInbox(w, r, dataTemplate)
+	peer, err := app.queries.GetRoomPeer(r.Context(), db.GetRoomPeerParams{
+		Roomid: roomID,
+		Uid:    uid,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			app.notFound(w, r)
+			return
+		}
+		app.serverError(w, r, err)
+		return
+	}
+
+	messages, err := app.queries.GetRoomMessages(r.Context(), db.GetRoomMessagesParams{
+		Roomid: roomID,
+		Limit:  50,
+	})
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	if err := app.queries.MarkRoomRead(r.Context(), db.MarkRoomReadParams{
+		Roomid: roomID,
+		Uid:    uid,
+	}); err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	dataTemplate.SelectedRoom = roomID
+	dataTemplate.SelectedPeer = peer
+	dataTemplate.Messages = messages
+
+	sse := datastar.NewSSE(w, r)
+	if err := sse.PatchElementTempl(
+		app.template.RoomPanel(dataTemplate),
+		datastar.WithSelectorID("room-panel"),
+		datastar.WithMode(datastar.ElementPatchModeOuter),
+	); err != nil {
+		app.logger.Error("failed to patch inbox room", "error", err)
+	}
 }
 
 func (app *application) renderInbox(w http.ResponseWriter, r *http.Request, dataTemplate model.TemplateData) {

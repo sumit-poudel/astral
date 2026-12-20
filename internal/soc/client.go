@@ -21,16 +21,18 @@ type Client struct {
 	closed atomic.Bool
 	Hub    *Hub
 	Uid    int
+	Handle string
 	Conn   *websocket.Conn
 	Msg    chan Event
 }
 
-func NewClient(hub *Hub, uid int, conn *websocket.Conn) *Client {
+func NewClient(hub *Hub, uid int, handle string, conn *websocket.Conn) *Client {
 	return &Client{
-		Hub:  hub,
-		Uid:  uid,
-		Conn: conn,
-		Msg:  make(chan Event, MsgBuffer),
+		Hub:    hub,
+		Uid:    uid,
+		Handle: handle,
+		Conn:   conn,
+		Msg:    make(chan Event, MsgBuffer),
 	}
 }
 
@@ -58,7 +60,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 			c.Hub.log.Error("Error reading from websocket", "uid", c.Uid, "error", err)
 			return
 		}
-		c.Hub.Route(c, msgJson)
+		c.Hub.Route(ctx, c, msgJson)
 	}
 }
 

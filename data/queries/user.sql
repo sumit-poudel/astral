@@ -12,6 +12,9 @@ SELECT
 -- name: FetchUser :one
 SELECT uid, name, handle FROM users WHERE uid = $1;
 
+-- name: FetchUserByHandle :one
+SELECT uid, name, handle FROM users WHERE handle = $1;
+
 -- name: GetPublicProfile :one
 SELECT u.uid, u.name, u.handle, u.bio,
        (SELECT COUNT(*) FROM product p WHERE p.seller_id = u.uid) AS asset_count,

@@ -27,21 +27,6 @@ func (q *Queries) AddRoomParticipant(ctx context.Context, arg AddRoomParticipant
 	return err
 }
 
-const checkRoomExists = `-- name: CheckRoomExists :one
-SELECT EXISTS (
-    SELECT 1
-    FROM room_participants
-    WHERE roomid = $1
-) AS exists
-`
-
-func (q *Queries) CheckRoomExists(ctx context.Context, roomid string) (bool, error) {
-	row := q.db.QueryRow(ctx, checkRoomExists, roomid)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
 const getDMSidebar = `-- name: GetDMSidebar :many
 SELECT
     r.roomid,
@@ -112,4 +97,166 @@ func (q *Queries) GetDMSidebar(ctx context.Context, arg GetDMSidebarParams) ([]G
 		return nil, err
 	}
 	return items, nil
+}
+
+const getOrCreateDMRoom = `-- name: GetOrCreateDMRoom :one
+INSERT INTO room (dm_key)
+VALUES ($1)
+ON CONFLICT (dm_key) DO UPDATE SET dm_key = EXCLUDED.dm_key
+RETURNING roomid
+`
+
+func (q *Queries) GetOrCreateDMRoom(ctx context.Context, dmKey pgtype.Text) (string, error) {
+	row := q.db.QueryRow(ctx, getOrCreateDMRoom, dmKey)
+	var roomid string
+	err := row.Scan(&roomid)
+	return roomid, err
+}
+
+const getRoomMessages = `-- name: GetRoomMessages :many
+SELECT messageid, roomid, uid, message, created_at
+FROM (
+    SELECT messageid, roomid, uid, message, created_at
+    FROM conversation
+    WHERE roomid = $1
+    ORDER BY messageid DESC
+    LIMIT $2
+) recent
+ORDER BY messageid ASC
+`
+
+type GetRoomMessagesParams struct {
+	Roomid string
+	Limit  int32
+}
+
+func (q *Queries) GetRoomMessages(ctx context.Context, arg GetRoomMessagesParams) ([]Conversation, error) {
+	rows, err := q.db.Query(ctx, getRoomMessages, arg.Roomid, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Conversation
+	for rows.Next() {
+		var i Conversation
+		if err := rows.Scan(
+			&i.Messageid,
+			&i.Roomid,
+			&i.Uid,
+			&i.Message,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRoomPeer = `-- name: GetRoomPeer :one
+SELECT u.uid, u.name, u.handle
+FROM room_participants rp
+JOIN users u ON u.uid = rp.uid
+WHERE rp.roomid = $1 AND rp.uid <> $2
+LIMIT 1
+`
+
+type GetRoomPeerParams struct {
+	Roomid string
+	Uid    int32
+}
+
+type GetRoomPeerRow struct {
+	Uid    int32
+	Name   string
+	Handle string
+}
+
+func (q *Queries) GetRoomPeer(ctx context.Context, arg GetRoomPeerParams) (GetRoomPeerRow, error) {
+	row := q.db.QueryRow(ctx, getRoomPeer, arg.Roomid, arg.Uid)
+	var i GetRoomPeerRow
+	err := row.Scan(&i.Uid, &i.Name, &i.Handle)
+	return i, err
+}
+
+const insertConversationMessage = `-- name: InsertConversationMessage :one
+INSERT INTO conversation (roomid, uid, message)
+VALUES ($1, $2, $3)
+RETURNING messageid, roomid, uid, message, created_at
+`
+
+type InsertConversationMessageParams struct {
+	Roomid  string
+	Uid     int32
+	Message string
+}
+
+func (q *Queries) InsertConversationMessage(ctx context.Context, arg InsertConversationMessageParams) (Conversation, error) {
+	row := q.db.QueryRow(ctx, insertConversationMessage, arg.Roomid, arg.Uid, arg.Message)
+	var i Conversation
+	err := row.Scan(
+		&i.Messageid,
+		&i.Roomid,
+		&i.Uid,
+		&i.Message,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const isRoomParticipant = `-- name: IsRoomParticipant :one
+SELECT EXISTS (
+    SELECT 1
+    FROM room_participants
+    WHERE roomid = $1 AND uid = $2
+) AS is_participant
+`
+
+type IsRoomParticipantParams struct {
+	Roomid string
+	Uid    int32
+}
+
+func (q *Queries) IsRoomParticipant(ctx context.Context, arg IsRoomParticipantParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isRoomParticipant, arg.Roomid, arg.Uid)
+	var is_participant bool
+	err := row.Scan(&is_participant)
+	return is_participant, err
+}
+
+const markRoomRead = `-- name: MarkRoomRead :exec
+UPDATE room_participants rp
+SET last_read_messageid = COALESCE(
+    (SELECT MAX(c.messageid) FROM conversation c WHERE c.roomid = $1), 0
+)
+WHERE rp.roomid = $1 AND rp.uid = $2
+`
+
+type MarkRoomReadParams struct {
+	Roomid string
+	Uid    int32
+}
+
+func (q *Queries) MarkRoomRead(ctx context.Context, arg MarkRoomReadParams) error {
+	_, err := q.db.Exec(ctx, markRoomRead, arg.Roomid, arg.Uid)
+	return err
+}
+
+const updateRoomLastMessage = `-- name: UpdateRoomLastMessage :exec
+UPDATE room
+SET last_message_at = $2
+WHERE roomid = $1
+`
+
+type UpdateRoomLastMessageParams struct {
+	Roomid        string
+	LastMessageAt pgtype.Timestamptz
+}
+
+func (q *Queries) UpdateRoomLastMessage(ctx context.Context, arg UpdateRoomLastMessageParams) error {
+	_, err := q.db.Exec(ctx, updateRoomLastMessage, arg.Roomid, arg.LastMessageAt)
+	return err
 }

@@ -220,14 +220,14 @@ templ (temp *Tempalate) Footer(year string) {
 
 templ (temp *Tempalate) SidebarItems(items []db.GetDMSidebarRow, nextOffset int, hasMore bool) {
 	for _, it := range items {
-		<a href={ templ.URL("/direct/t/" + it.Roomid) } class="flex px-4 py-2 hover:bg-surface-muted">
+		<a href="/direct/inbox" data-sidebar-room-id={ it.Roomid } data-on:click__prevent={ "$roomid = '" + it.Roomid + "'; @get('/direct/room')" } class="flex px-4 py-2 hover:bg-surface-muted">
 			<div class="text-lg uppercase hover:cursor-pointer bg-primary rounded-full size-10 p-2 text-primary-foreground text-center">{ temp.getUserName(it.OtherName) }</div>
 			<div class="flex flex-col justify-center gap-1 ml-3 overflow-hidden">
 				<span class="font-semibold">{ it.OtherName }</span>
 				if it.LastMessage != "" {
-					<span class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">start a conversation...</span>
+					<span data-last-message class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ it.LastMessage }</span>
 				} else {
-					<span class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ it.LastMessage }</span>
+					<span data-last-message class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">start a conversation...</span>
 				}
 			</div>
 		</a>
@@ -238,6 +238,44 @@ templ (temp *Tempalate) SidebarItems(items []db.GetDMSidebarRow, nextOffset int,
 			data-on-intersect__once="test"
 		></div>
 	}
+}
+
+templ (temp *Tempalate) RoomPanel(dataTemplate model.TemplateData) {
+	<div id="room-panel" class="flex min-h-0 min-w-0 flex-1 flex-col">
+		<div class="flex items-center gap-3 border-b-2 border-border px-4 py-3">
+			<div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary p-2 text-center text-lg uppercase text-primary-foreground">
+				{ temp.getUserName(dataTemplate.SelectedPeer.Name) }
+			</div>
+			<div class="min-w-0">
+				<div class="truncate font-semibold">{ dataTemplate.SelectedPeer.Name }</div>
+				<div class="truncate text-sm text-foreground-muted">&#64;{ dataTemplate.SelectedPeer.Handle }</div>
+			</div>
+		</div>
+		<div id="messages" data-room-id={ dataTemplate.SelectedRoom } data-init="el.scrollTop = el.scrollHeight" class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
+			if len(dataTemplate.Messages) == 0 {
+				<div class="text-sm text-foreground-muted">No messages yet</div>
+			}
+			for _, msg := range dataTemplate.Messages {
+				if msg.Uid == dataTemplate.User.Uid {
+					<div class="flex justify-end">
+						<div class="max-w-md rounded-2xl bg-primary px-4 py-2 text-sm wrap-break-word text-primary-foreground">{ msg.Message }</div>
+					</div>
+				} else {
+					<div class="flex">
+						<div class="max-w-md rounded-2xl border border-border bg-surface-muted px-4 py-2 text-sm wrap-break-word">{ msg.Message }</div>
+					</div>
+				}
+			}
+		</div>
+		<div class="flex gap-1 border-t-2 border-border p-4">
+			<input id="message" type="text" data-handle={ dataTemplate.SelectedPeer.Handle } placeholder={ "Message " + dataTemplate.SelectedPeer.Name + "..." } class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none"/>
+			<button
+				id="send-message"
+				type="button"
+				class="rounded-full bg-primary px-4 py-2 text-primary-foreground hover:cursor-pointer"
+			>send</button>
+		</div>
+	</div>
 }
 
 templ (temp *Tempalate) ProductGrid(products []db.GetProductsRow) {

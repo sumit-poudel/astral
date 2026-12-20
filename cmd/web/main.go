@@ -73,14 +73,14 @@ func main() {
 		logger:         logger,
 		pgxPool:        pool,
 		queries:        db.New(pool),
-		hub:            soc.NewHub(logger),
 		sessionManager: sessionManager,
 		formDecoder:    form.NewDecoder(),
 		bucket: &bucket.BucketModel{S3Client: s3.NewFromConfig(sdkConfig, func(o *s3.Options) {
 			o.UsePathStyle = true
 		})},
-		template: views.NewTemplate(os.Getenv("PUBLIC_BASE_URL")),
+		template: views.NewTemplate(os.Getenv("PUBLIC_BASE_URL"), os.Getenv("SERVER_URL")),
 	}
+	app.hub = soc.NewHub(logger, app.saveMessage)
 	srv := &http.Server{
 		ReadTimeout:       10 * time.Second,
 		ReadHeaderTimeout: 10 * time.Second,

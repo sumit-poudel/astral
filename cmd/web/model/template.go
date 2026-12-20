@@ -10,4 +10,6 @@ type TemplateData struct {
 	Product         db.GetProductRow
 	DMSidebar       []db.GetDMSidebarRow
 	SelectedRoom    string
+	SelectedPeer    db.GetRoomPeerRow
+	Messages        []db.Conversation
 }
