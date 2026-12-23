@@ -51,8 +51,17 @@ const receiveMessage = event => {
     const data = JSON.parse(event.data);
     if (data.type !== TYPE_MESSAGE) return;
 
-    const { to, from, message } = data.payload;
+    const { to, from, message, roomid, time } = data.payload;
     const fromMe = from === currentUserHandle;
+
+    // update sidebar last message / time for this room
+    const sidebarItem = document.querySelector(`[data-sidebar-room-id="${roomid}"]`);
+    if (sidebarItem) {
+      const lastMsgEl = sidebarItem.querySelector('[data-last-message]');
+      const lastTimeEl = sidebarItem.querySelector('[data-last-time]');
+      if (lastMsgEl) lastMsgEl.textContent = message;
+      if (lastTimeEl) lastTimeEl.textContent = new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
 
     // ignore messages that belong to a different chat
     const input = document.getElementById('message');

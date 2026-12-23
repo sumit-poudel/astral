@@ -220,14 +220,17 @@ templ (temp *Tempalate) Footer(year string) {
 
 templ (temp *Tempalate) SidebarItems(items []db.GetDMSidebarRow, nextOffset int, hasMore bool) {
 	for _, it := range items {
-		<div data-sidebar-room-id={ it.Roomid } data-on:click={ "$roomid = '" + it.Roomid + "'; @get('/direct/room')" } class="flex px-4 py-2 hover:bg-surface-muted hover:cursor-pointer">
+		<div data-sidebar-room-id={ it.Roomid } data-on:click={ "$roomid = '" + it.Roomid + "'; @get('/direct/room')" } class="flex px-1 justify-start items-center gap-2 py-2 hover:bg-surface-muted hover:cursor-pointer">
 			<div class="text-lg uppercase bg-primary rounded-full size-10 p-2 text-primary-foreground text-center">{ temp.getUserName(it.OtherName) }</div>
-			<div class="flex flex-col justify-center gap-1 ml-3 overflow-hidden">
-				<span class="font-semibold">{ it.OtherName }</span>
+			<div class="flex flex-1 flex-col justify-start">
+				<div class="font-semibold">{ it.OtherName }</div>
 				if it.LastMessage != "" {
-					<span data-last-message class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ it.LastMessage }</span>
+					<div class="flex">
+						<div data-last-message class="flex-1 text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ it.LastMessage }</div>
+						<div data-last-time class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ temp.parseTime(it.LastTime) }</div>
+					</div>
 				} else {
-					<span data-last-message class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">start a conversation...</span>
+					<div data-last-message class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">start a conversation...</div>
 				}
 			</div>
 		</div>

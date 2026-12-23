@@ -18,6 +18,7 @@ RETURNING messageid, roomid, uid, message, created_at;
 -- name: GetDMSidebar :many
 SELECT
     r.roomid,
+    r.last_message_at as last_time,
     u.name AS other_name,
     COALESCE((
         SELECT c.message FROM conversation c
@@ -39,6 +40,12 @@ FROM room_participants me
 JOIN room_participants other ON other.roomid = me.roomid AND other.uid <> me.uid
 JOIN users u ON u.uid = other.uid
 WHERE me.roomid = $1 AND me.uid = $2;
+
+-- name: GetDMRoomBetweenUsers :one
+SELECT me.roomid
+FROM room_participants me
+JOIN room_participants other ON other.roomid = me.roomid AND other.uid <> me.uid
+WHERE me.uid = $1 AND other.uid = $2;
 
 -- name: GetRoomMessages :many
 SELECT * FROM conversation

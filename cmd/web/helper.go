@@ -101,7 +101,7 @@ func (app *application) newTemplateData(r *http.Request) model.TemplateData {
 	if app.isAuthenticated(r) {
 		return model.TemplateData{
 			User:            user,
-			UserProfile:     db.GetPublicProfileRow{},
+			UserProfile:     model.UserProfile{},
 			Products:        []db.GetProductsRow{},
 			Product:         db.GetProductRow{},
 			IsAuthenticated: true,

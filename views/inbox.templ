@@ -59,6 +59,7 @@ templ (temp *Tempalate) inbox(dataTemplate model.TemplateData) {
 							data-attr:receiver-handle="$handle"
 							placeholder="Send a message..."
 							class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none"
+							data-on:keydown="evt.key == 'Enter' && sendMessage()"
 						/>
 						<button
 							id="send-message"

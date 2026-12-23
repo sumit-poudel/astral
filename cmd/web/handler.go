@@ -109,6 +109,10 @@ func (app *application) getRoom(w http.ResponseWriter, r *http.Request) {
 	sse.PatchElementTempl(app.template.RoomPanel(data), datastar.WithSelector("#messages"), datastar.WithModeAppend())
 }
 
+func (app *application) getProfileRoom(w http.ResponseWriter, r *http.Request) {
+
+}
+
 /*
 ************************************************************
 ************************ Upload Handlers *******************
@@ -314,7 +318,7 @@ func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 func (app *application) profile(w http.ResponseWriter, r *http.Request) {
 	handel := r.PathValue("handel")
 	dataTemplate := app.newTemplateData(r)
-	userProfile, err := app.queries.GetPublicProfile(r.Context(), handel)
+	userProfilePublic, err := app.queries.GetPublicProfile(r.Context(), handel)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			app.notFound(w, r)
@@ -324,23 +328,36 @@ func (app *application) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	isOwned := strings.Compare(handel, dataTemplate.User.Handle) == 0
-	dataTemplate.UserProfile = userProfile
-	app.template.ProfileRenderer(dataTemplate, isOwned).Render(r.Context(), w)
+	dataTemplate.UserProfile.PublicProfileInfo = userProfilePublic
+
+	dataTemplate.UserProfile.IsOwned = isOwned
+	if !isOwned {
+		roomId, err := app.queries.GetDMRoomBetweenUsers(r.Context(), db.GetDMRoomBetweenUsersParams{Uid: dataTemplate.User.Uid, Uid_2: userProfilePublic.Uid})
+		if err != nil {
+			if !errors.Is(err, pgx.ErrNoRows) {
+				app.serverError(w, r, err)
+				return
+			}
+			dataTemplate.UserProfile.RoomID = ""
+		}
+		dataTemplate.UserProfile.RoomID = roomId
+	}
+	app.template.ProfileRenderer(dataTemplate).Render(r.Context(), w)
 }
 
 func (app *application) getEditProfile(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
-	userProfile, err := app.queries.GetPublicProfile(r.Context(), dataTemplate.User.Handle)
+	userProfilePublic, err := app.queries.GetPublicProfile(r.Context(), dataTemplate.User.Handle)
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	if userProfile.Uid != dataTemplate.User.Uid {
+	if userProfilePublic.Uid != dataTemplate.User.Uid {
 		w.WriteHeader(http.StatusForbidden)
 		app.clientError(w, http.StatusForbidden)
 		return
 	}
-	dataTemplate.UserProfile = userProfile
+	dataTemplate.UserProfile.PublicProfileInfo = userProfilePublic
 	app.template.EditProfileRenderer(dataTemplate).Render(r.Context(), w)
 }
 

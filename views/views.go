@@ -4,6 +4,8 @@ import (
 	"embed"
 	"fmt"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 //go:embed static
@@ -27,6 +29,10 @@ func (temp *Tempalate) getUserName(username string) string {
 		return "?"
 	}
 	return string(username[0])
+}
+
+func (temp *Tempalate) parseTime(lastTxt pgtype.Timestamptz) string {
+	return lastTxt.Time.Format("03:04 PM")
 }
 
 func (temp *Tempalate) toString(value any) string {

@@ -2,7 +2,7 @@ package views
 
 import "github.com/sumit-poudel/astral/cmd/web/model"
 
-templ (temp *Tempalate) profile(dataTemplate model.TemplateData, isOwner bool) {
+templ (temp *Tempalate) profile(data model.TemplateData) {
 	<div>
 		<div>
 			<section>
@@ -10,26 +10,26 @@ templ (temp *Tempalate) profile(dataTemplate model.TemplateData, isOwner bool) {
 					<div>
 						<div class="flex gap-8 items-center">
 							<div class="text-6xl uppercase bg-primary flex justify-center items-center rounded-full size-20">
-								<div class="text-primary-foreground text-center">{ temp.getUserName(dataTemplate.UserProfile.Name) }</div>
+								<div class="text-primary-foreground text-center">{ temp.getUserName(data.UserProfile.PublicProfileInfo.Name) }</div>
 							</div>
 							<div class="flex flex-col flex-1 gap-2">
-								<div class="text-2xl font-bold capitalize">{ dataTemplate.UserProfile.Name }</div>
+								<div class="text-2xl font-bold capitalize">{ data.UserProfile.PublicProfileInfo.Name }</div>
 								<div>
-									<div>&#64;{ dataTemplate.UserProfile.Handle }</div>
-									if dataTemplate.UserProfile.Bio != "" {
-										<div class="text-sm text-primary-muted ">{ dataTemplate.UserProfile.Bio }</div>
+									<div>&#64;{ data.UserProfile.PublicProfileInfo.Handle }</div>
+									if data.UserProfile.PublicProfileInfo.Bio != "" {
+										<div class="text-sm text-primary-muted ">{ data.UserProfile.PublicProfileInfo.Bio }</div>
 									} else {
 										<div class="text-sm text-primary-muted ">404 no bio found</div>
 									}
 								</div>
 								<div class="flex gap-4 text-sm font-medium text-primary-muted">
-									<div>{ dataTemplate.UserProfile.AssetCount } Assets</div>
-									<div>{ dataTemplate.UserProfile.SalesCount } Sales</div>
+									<div>{ data.UserProfile.PublicProfileInfo.AssetCount } Assets</div>
+									<div>{ data.UserProfile.PublicProfileInfo.SalesCount } Sales</div>
 								</div>
 							</div>
-							if isOwner {
+							if data.UserProfile.IsOwned {
 								<a href="/account/edit" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Edit Profile</a>
-							} else if dataTemplate.IsAuthenticated {
+							} else if data.IsAuthenticated {
 								<button type="button" data-on:click="$messageOpen = true" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full hover:cursor-pointer">Message</button>
 							} else {
 								<a href="/login" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Message</a>
@@ -42,21 +42,22 @@ templ (temp *Tempalate) profile(dataTemplate model.TemplateData, isOwner bool) {
 	</div>
 }
 
-templ (temp *Tempalate) messageModal(dataTemplate model.TemplateData, isOwner bool) {
-	if dataTemplate.IsAuthenticated && !isOwner {
-		<div data-show="$messageOpen" style="display: none" class="fixed bottom-2 right-2 z-50 h-2/3">
+templ (temp *Tempalate) messageModal(dataTemplate model.TemplateData) {
+	if dataTemplate.IsAuthenticated && dataTemplate.UserProfile.IsOwned {
+		<div data-show="$messageOpen" data-on:show={ "$roomid = '" + dataTemplate.SelectedRoom + "'; @get('/direct/room')" } style="display: none" class="fixed bottom-2 right-2 z-50 h-2/3">
 			<div class=" rounded-2xl flex flex-col border-2 border-border bg-surface p-6 h-full shadow-lg">
 				<div class="mb-4 flex items-start justify-between">
 					<div class="text-lg font-semibold">Message</div>
 					<button type="button" data-on:click="$messageOpen = false" class="text-xl leading-none hover:cursor-pointer">×</button>
 				</div>
-				<div class=" flex-1 flex flex-col gap-2" id="messages"></div>
+				<div class="flex-1 flex flex-col-reverse gap-2 overflow-y-auto" id="messages" data-user-handle={ dataTemplate.User.Handle }></div>
 				<div class="flex gap-1">
-					<input id="message" type="text" data-handle={ dataTemplate.UserProfile.Handle } placeholder={ "Message " + dataTemplate.UserProfile.Name + "..." } class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none"/>
+					<input id="message" type="text" data-attr:receiver-handle={ dataTemplate.UserProfile.PublicProfileInfo.Handle } placeholder={ "Message " + dataTemplate.UserProfile.PublicProfileInfo.Name + "..." } class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none" data-on:keydown="evt.key == 'Enter' && sendMessage()"/>
 					<button
 						id="send-message"
 						type="button"
 						class="rounded-full bg-primary px-4 py-2 text-primary-foreground hover:cursor-pointer"
+						data-on:click="sendMessage()"
 					>send</button>
 				</div>
 			</div>
@@ -64,13 +65,13 @@ templ (temp *Tempalate) messageModal(dataTemplate model.TemplateData, isOwner bo
 	}
 }
 
-templ (temp *Tempalate) ProfileRenderer(dataTemplate model.TemplateData, isOwner bool) {
+templ (temp *Tempalate) ProfileRenderer(data model.TemplateData) {
 	<html class="">
 		@temp.Head("index - Astral")
-		<body data-signals="{messageOpen: false}">
-			@temp.NavBar(dataTemplate)
-			@temp.profile(dataTemplate, isOwner)
-			@temp.messageModal(dataTemplate, isOwner)
+		<body data-signals="{messageOpen: false, roomid: ''}">
+			@temp.NavBar(data)
+			@temp.profile(data)
+			@temp.messageModal(data)
 			@temp.Footer("2025")
 		</body>
 	</html>

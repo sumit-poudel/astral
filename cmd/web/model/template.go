@@ -2,9 +2,15 @@ package model
 
 import "github.com/sumit-poudel/astral/internal/db"
 
+type UserProfile struct {
+	PublicProfileInfo db.GetPublicProfileRow
+	RoomID  string
+	IsOwned bool
+}
+
 type TemplateData struct {
 	User            db.FetchUserRow
-	UserProfile     db.GetPublicProfileRow
+	UserProfile     UserProfile
 	IsAuthenticated bool
 	Products        []db.GetProductsRow
 	Product         db.GetProductRow

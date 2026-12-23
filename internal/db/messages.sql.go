@@ -7,11 +7,33 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const getDMRoomBetweenUsers = `-- name: GetDMRoomBetweenUsers :one
+SELECT me.roomid
+FROM room_participants me
+JOIN room_participants other ON other.roomid = me.roomid AND other.uid <> me.uid
+WHERE me.uid = $1 AND other.uid = $2
+`
+
+type GetDMRoomBetweenUsersParams struct {
+	Uid   int32
+	Uid_2 int32
+}
+
+func (q *Queries) GetDMRoomBetweenUsers(ctx context.Context, arg GetDMRoomBetweenUsersParams) (string, error) {
+	row := q.db.QueryRow(ctx, getDMRoomBetweenUsers, arg.Uid, arg.Uid_2)
+	var roomid string
+	err := row.Scan(&roomid)
+	return roomid, err
+}
 
 const getDMSidebar = `-- name: GetDMSidebar :many
 SELECT
     r.roomid,
+    r.last_message_at as last_time,
     u.name AS other_name,
     COALESCE((
         SELECT c.message FROM conversation c
@@ -35,6 +57,7 @@ type GetDMSidebarParams struct {
 
 type GetDMSidebarRow struct {
 	Roomid      string
+	LastTime    pgtype.Timestamptz
 	OtherName   string
 	LastMessage string
 }
@@ -48,7 +71,12 @@ func (q *Queries) GetDMSidebar(ctx context.Context, arg GetDMSidebarParams) ([]G
 	var items []GetDMSidebarRow
 	for rows.Next() {
 		var i GetDMSidebarRow
-		if err := rows.Scan(&i.Roomid, &i.OtherName, &i.LastMessage); err != nil {
+		if err := rows.Scan(
+			&i.Roomid,
+			&i.LastTime,
+			&i.OtherName,
+			&i.LastMessage,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
