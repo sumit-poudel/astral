@@ -4,7 +4,7 @@ import "github.com/sumit-poudel/astral/cmd/web/model"
 
 templ (temp *Tempalate) inbox(dataTemplate model.TemplateData) {
 	<div class="h-full min-h-0 p-4 sm:p-6 lg:p-8">
-		<section data-signals="{roomid: ''}" class="mx-auto flex h-full min-h-0 w-full max-w-7xl overflow-hidden rounded-2xl border-2 border-border bg-secondary-foreground">
+		<section data-signals="{roomid: '',name:'',handle:'',offset:0,end:false}" class="mx-auto flex h-full min-h-0 w-full max-w-7xl overflow-hidden rounded-2xl border-2 border-border bg-secondary-foreground">
 			<div class="hidden min-h-0 w-72 shrink-0 flex-col gap-2 overflow-y-auto border-r-2 border-border p-4 md:flex">
 				<div class="text-xl font-semibold mb-2">Messages</div>
 				<div class="flex items-center w-full border bg-surface-foreground border-border-button shadow rounded-full py-1 pl-6 pr-4 gap-2 mb-2">
@@ -21,10 +21,51 @@ templ (temp *Tempalate) inbox(dataTemplate model.TemplateData) {
 				</div>
 			</div>
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<div id="room-panel" class="flex min-h-0 min-w-0 flex-1 flex-col">
-					<div class="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden">
-						<div class="text-4xl font-semibold text-foreground-muted">Select a Conversation</div>
-						<div class="font-semibold text-foreground-muted">text now!!</div>
+				<div data-show="$roomid == ''" style="display:none" class="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4">
+					<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-19">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"></path>
+					</svg>
+					<div class="font-semibold text-foreground-muted">No chat Selected</div>
+				</div>
+				<div data-show="$roomid != ''" style="display:none" class="flex min-h-0 min-w-0 flex-1 flex-col">
+					<div class="flex items-center gap-3 border-b-2 border-border px-4 py-3">
+						<div data-text="$name[0]" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary p-2 text-center text-lg uppercase text-primary-foreground"></div>
+						<div class="min-w-0">
+							<div data-text="$name" class="truncate font-semibold"></div>
+							<div data-text="'@'+$handle" class="truncate text-sm text-foreground-muted"></div>
+						</div>
+					</div>
+					<div
+						id="scroller"
+						class="flex flex-col-reverse gap-2 flex-1 min-h-0 overflow-y-auto scroll-smooth"
+						style="overflow-anchor: none;"
+						data-user-handle={ dataTemplate.User.Handle }
+					>
+						<div class="flex flex-col-reverse gap-2 p-1" id="messages"></div>
+						<div
+							data-show="!$end"
+							style="overflow-anchor: none;"
+							id="msgloader"
+							data-indicator:_loading
+							data-on-intersect="!$_loading && @get('/direct/room')"
+						>
+							loading...
+						</div>
+					</div>
+					<div class="flex gap-1 border-t-2 border-border p-4">
+						<input
+							id="message"
+							type="text"
+							data-attr:receiver-handle="$handle"
+							placeholder="Send a message..."
+							class="w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none"
+						/>
+						<button
+							id="send-message"
+							type="button"
+							class="rounded-full bg-primary px-4 py-2 text-primary-foreground hover:cursor-pointer"
+							onclick="sendMessage()"
+						>send</button>
 					</div>
 				</div>
 			</div>
@@ -40,7 +81,8 @@ templ (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) {
 			<main class="min-h-0 flex-1 overflow-hidden">
 				@temp.inbox(dataTemplate)
 			</main>
-			@temp.socketScript()
+			<script src="/static/js/reconnecting-websocket.min.js"></script>
+			<script src="/static/js/soc.js" type="module"></script>
 		</body>
 	</html>
 }

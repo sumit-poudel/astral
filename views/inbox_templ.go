@@ -28,7 +28,7 @@ func (temp *Tempalate) inbox(dataTemplate model.TemplateData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"h-full min-h-0 p-4 sm:p-6 lg:p-8\"><section data-signals=\"{roomid: ''}\" class=\"mx-auto flex h-full min-h-0 w-full max-w-7xl overflow-hidden rounded-2xl border-2 border-border bg-secondary-foreground\"><div class=\"hidden min-h-0 w-72 shrink-0 flex-col gap-2 overflow-y-auto border-r-2 border-border p-4 md:flex\"><div class=\"text-xl font-semibold mb-2\">Messages</div><div class=\"flex items-center w-full border bg-surface-foreground border-border-button shadow rounded-full py-1 pl-6 pr-4 gap-2 mb-2\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-4 shrink-0\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z\"></path></svg> <input type=\"text\" name=\"search\" placeholder=\"Search\" class=\"focus:outline-none w-full overflow-clip\"></div><div id=\"sidebar-list\" class=\"flex flex-col gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"h-full min-h-0 p-4 sm:p-6 lg:p-8\"><section data-signals=\"{roomid: '',name:'',handle:'',offset:0,end:false}\" class=\"mx-auto flex h-full min-h-0 w-full max-w-7xl overflow-hidden rounded-2xl border-2 border-border bg-secondary-foreground\"><div class=\"hidden min-h-0 w-72 shrink-0 flex-col gap-2 overflow-y-auto border-r-2 border-border p-4 md:flex\"><div class=\"text-xl font-semibold mb-2\">Messages</div><div class=\"flex items-center w-full border bg-surface-foreground border-border-button shadow rounded-full py-1 pl-6 pr-4 gap-2 mb-2\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-4 shrink-0\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z\"></path></svg> <input type=\"text\" name=\"search\" placeholder=\"Search\" class=\"focus:outline-none w-full overflow-clip\"></div><div id=\"sidebar-list\" class=\"flex flex-col gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -42,7 +42,20 @@ func (temp *Tempalate) inbox(dataTemplate model.TemplateData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div><div class=\"flex min-h-0 min-w-0 flex-1 flex-col\"><div id=\"room-panel\" class=\"flex min-h-0 min-w-0 flex-1 flex-col\"><div class=\"flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden\"><div class=\"text-4xl font-semibold text-foreground-muted\">Select a Conversation</div><div class=\"font-semibold text-foreground-muted\">text now!!</div></div></div></div></section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div><div class=\"flex min-h-0 min-w-0 flex-1 flex-col\"><div data-show=\"$roomid == ''\" style=\"display:none\" class=\"flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4\"><svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" class=\"size-19\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155\"></path></svg><div class=\"font-semibold text-foreground-muted\">No chat Selected</div></div><div data-show=\"$roomid != ''\" style=\"display:none\" class=\"flex min-h-0 min-w-0 flex-1 flex-col\"><div class=\"flex items-center gap-3 border-b-2 border-border px-4 py-3\"><div data-text=\"$name[0]\" class=\"flex size-10 shrink-0 items-center justify-center rounded-full bg-primary p-2 text-center text-lg uppercase text-primary-foreground\"></div><div class=\"min-w-0\"><div data-text=\"$name\" class=\"truncate font-semibold\"></div><div data-text=\"'@'+$handle\" class=\"truncate text-sm text-foreground-muted\"></div></div></div><div id=\"scroller\" class=\"flex flex-col-reverse gap-2 flex-1 min-h-0 overflow-y-auto scroll-smooth\" style=\"overflow-anchor: none;\" data-user-handle=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(dataTemplate.User.Handle).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/inbox.templ`, Line: 42, Col: 49}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"><div class=\"flex flex-col-reverse gap-2 p-1\" id=\"messages\"></div><div data-show=\"!$end\" style=\"overflow-anchor: none;\" id=\"msgloader\" data-indicator:_loading data-on-intersect=\"!$_loading && @get('/direct/room')\">loading...</div></div><div class=\"flex gap-1 border-t-2 border-border p-4\"><input id=\"message\" type=\"text\" data-attr:receiver-handle=\"$handle\" placeholder=\"Send a message...\" class=\"w-full flex-1 rounded-full border border-border-button bg-surface-foreground p-1 pl-6 pr-4 focus:outline-none\"> <button id=\"send-message\" type=\"button\" class=\"rounded-full bg-primary px-4 py-2 text-primary-foreground hover:cursor-pointer\" onclick=\"sendMessage()\">send</button></div></div></div></section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -67,7 +80,7 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<html class=\"h-full\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<html class=\"h-full\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -75,7 +88,7 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<body class=\"flex h-dvh flex-col overflow-hidden\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<body class=\"flex h-dvh flex-col overflow-hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -83,7 +96,7 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<main class=\"min-h-0 flex-1 overflow-hidden\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<main class=\"min-h-0 flex-1 overflow-hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -91,15 +104,7 @@ func (temp *Tempalate) InboxRenderer(dataTemplate model.TemplateData) templ.Comp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</main>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = temp.socketScript().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</main><script src=\"/static/js/reconnecting-websocket.min.js\"></script><script src=\"/static/js/soc.js\" type=\"module\"></script></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -50,14 +50,14 @@ func (hub *Hub) UnRegister(client *Client) {
 func (hub *Hub) Route(ctx context.Context, client *Client, evt Event) {
 	switch evt.Type {
 	case EvtSendMessage:
-		var paylod Message
-		if err := evt.Decode(&paylod); err != nil {
+		var payload Message
+		if err := evt.Decode(&payload); err != nil {
 			hub.log.Error("Failed to decode payload", "error", err)
 			return
 		}
-		saved, err := hub.saver(ctx, int32(client.Uid), paylod.Handle, paylod.Msg)
+		saved, err := hub.saver(ctx, int32(client.Uid), payload.Handle, payload.Msg)
 		if err != nil {
-			hub.log.Error("Failed to save message", "from", client.Uid, "to", paylod.Handle, "error", err)
+			hub.log.Error("Failed to save message", "from", client.Uid, "to", payload.Handle, "error", err)
 			return
 		}
 		outbound, err := PrepareOutBoundMessage(client.Handle, saved)
@@ -65,6 +65,7 @@ func (hub *Hub) Route(ctx context.Context, client *Client, evt Event) {
 			hub.log.Error("Failed to prepare outbound message", "error", err)
 			return
 		}
+		hub.sendToUser(int(saved.From), outbound)
 		hub.sendToUser(int(saved.ToUid), outbound)
 	default:
 		client.Conn.Close(websocket.StatusUnsupportedData, "unsupported event type")

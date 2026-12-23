@@ -72,9 +72,6 @@ templ (temp *Tempalate) ProfileRenderer(dataTemplate model.TemplateData, isOwner
 			@temp.profile(dataTemplate, isOwner)
 			@temp.messageModal(dataTemplate, isOwner)
 			@temp.Footer("2025")
-			if dataTemplate.IsAuthenticated && !isOwner {
-				@temp.socketScript()
-			}
 		</body>
 	</html>
 }

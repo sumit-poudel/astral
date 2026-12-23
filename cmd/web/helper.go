@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -30,6 +32,10 @@ func (app *application) clientError(w http.ResponseWriter, code int) {
 }
 
 func (app *application) serverError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, context.Canceled) {
+		app.logger.Info("request canceled by client", "err", err)
+		return
+	}
 	var (
 		method = r.Method
 		uri    = r.URL.RequestURI()

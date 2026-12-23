@@ -7,73 +7,40 @@ package db
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
-
-const addRoomParticipant = `-- name: AddRoomParticipant :exec
-INSERT INTO room_participants (roomid, uid)
-VALUES ($1, $2)
-ON CONFLICT (roomid, uid) DO NOTHING
-`
-
-type AddRoomParticipantParams struct {
-	Roomid string
-	Uid    int32
-}
-
-func (q *Queries) AddRoomParticipant(ctx context.Context, arg AddRoomParticipantParams) error {
-	_, err := q.db.Exec(ctx, addRoomParticipant, arg.Roomid, arg.Uid)
-	return err
-}
 
 const getDMSidebar = `-- name: GetDMSidebar :many
 SELECT
     r.roomid,
-    r.last_message_at,
-    u.uid   AS other_uid,
-    u.name  AS other_name,
-    COALESCE(lm.message, '') AS last_message,
-    (
-        SELECT COUNT(*)
-        FROM conversation c
+    u.name AS other_name,
+    COALESCE((
+        SELECT c.message FROM conversation c
         WHERE c.roomid = r.roomid
-          AND c.uid <> me.uid
-          AND c.messageid > COALESCE(me.last_read_messageid, 0)
-    ) AS unread
+        ORDER BY c.messageid DESC
+        LIMIT 1
+    ), '')::text AS last_message
 FROM room_participants me
 JOIN room r ON r.roomid = me.roomid AND r.dm_key IS NOT NULL
 JOIN room_participants other ON other.roomid = r.roomid AND other.uid <> me.uid
 JOIN users u ON u.uid = other.uid
-LEFT JOIN LATERAL (
-    SELECT message
-    FROM conversation
-    WHERE roomid = r.roomid
-    ORDER BY messageid DESC
-    LIMIT 1
-) lm ON true
 WHERE me.uid = $1
 ORDER BY r.last_message_at DESC NULLS LAST, r.roomid DESC
-LIMIT $2 OFFSET $3
+LIMIT $2
 `
 
 type GetDMSidebarParams struct {
-	Uid    int32
-	Limit  int32
-	Offset int32
+	Uid   int32
+	Limit int32
 }
 
 type GetDMSidebarRow struct {
-	Roomid        string
-	LastMessageAt pgtype.Timestamptz
-	OtherUid      int32
-	OtherName     string
-	LastMessage   string
-	Unread        int64
+	Roomid      string
+	OtherName   string
+	LastMessage string
 }
 
 func (q *Queries) GetDMSidebar(ctx context.Context, arg GetDMSidebarParams) ([]GetDMSidebarRow, error) {
-	rows, err := q.db.Query(ctx, getDMSidebar, arg.Uid, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, getDMSidebar, arg.Uid, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -81,14 +48,7 @@ func (q *Queries) GetDMSidebar(ctx context.Context, arg GetDMSidebarParams) ([]G
 	var items []GetDMSidebarRow
 	for rows.Next() {
 		var i GetDMSidebarRow
-		if err := rows.Scan(
-			&i.Roomid,
-			&i.LastMessageAt,
-			&i.OtherUid,
-			&i.OtherName,
-			&i.LastMessage,
-			&i.Unread,
-		); err != nil {
+		if err := rows.Scan(&i.Roomid, &i.OtherName, &i.LastMessage); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -99,39 +59,22 @@ func (q *Queries) GetDMSidebar(ctx context.Context, arg GetDMSidebarParams) ([]G
 	return items, nil
 }
 
-const getOrCreateDMRoom = `-- name: GetOrCreateDMRoom :one
-INSERT INTO room (dm_key)
-VALUES ($1)
-ON CONFLICT (dm_key) DO UPDATE SET dm_key = EXCLUDED.dm_key
-RETURNING roomid
-`
-
-func (q *Queries) GetOrCreateDMRoom(ctx context.Context, dmKey pgtype.Text) (string, error) {
-	row := q.db.QueryRow(ctx, getOrCreateDMRoom, dmKey)
-	var roomid string
-	err := row.Scan(&roomid)
-	return roomid, err
-}
-
 const getRoomMessages = `-- name: GetRoomMessages :many
-SELECT messageid, roomid, uid, message, created_at
-FROM (
-    SELECT messageid, roomid, uid, message, created_at
-    FROM conversation
-    WHERE roomid = $1
-    ORDER BY messageid DESC
-    LIMIT $2
-) recent
-ORDER BY messageid ASC
+SELECT messageid, roomid, uid, message, created_at FROM conversation
+WHERE roomid = $1
+ORDER BY messageid DESC
+LIMIT $3::int
+OFFSET $2::int
 `
 
 type GetRoomMessagesParams struct {
 	Roomid string
-	Limit  int32
+	Ofset  int32
+	Lim    int32
 }
 
 func (q *Queries) GetRoomMessages(ctx context.Context, arg GetRoomMessagesParams) ([]Conversation, error) {
-	rows, err := q.db.Query(ctx, getRoomMessages, arg.Roomid, arg.Limit)
+	rows, err := q.db.Query(ctx, getRoomMessages, arg.Roomid, arg.Ofset, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
@@ -158,10 +101,10 @@ func (q *Queries) GetRoomMessages(ctx context.Context, arg GetRoomMessagesParams
 
 const getRoomPeer = `-- name: GetRoomPeer :one
 SELECT u.uid, u.name, u.handle
-FROM room_participants rp
-JOIN users u ON u.uid = rp.uid
-WHERE rp.roomid = $1 AND rp.uid <> $2
-LIMIT 1
+FROM room_participants me
+JOIN room_participants other ON other.roomid = me.roomid AND other.uid <> me.uid
+JOIN users u ON u.uid = other.uid
+WHERE me.roomid = $1 AND me.uid = $2
 `
 
 type GetRoomPeerParams struct {
@@ -182,55 +125,11 @@ func (q *Queries) GetRoomPeer(ctx context.Context, arg GetRoomPeerParams) (GetRo
 	return i, err
 }
 
-const insertConversationMessage = `-- name: InsertConversationMessage :one
-INSERT INTO conversation (roomid, uid, message)
-VALUES ($1, $2, $3)
-RETURNING messageid, roomid, uid, message, created_at
-`
-
-type InsertConversationMessageParams struct {
-	Roomid  string
-	Uid     int32
-	Message string
-}
-
-func (q *Queries) InsertConversationMessage(ctx context.Context, arg InsertConversationMessageParams) (Conversation, error) {
-	row := q.db.QueryRow(ctx, insertConversationMessage, arg.Roomid, arg.Uid, arg.Message)
-	var i Conversation
-	err := row.Scan(
-		&i.Messageid,
-		&i.Roomid,
-		&i.Uid,
-		&i.Message,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
-const isRoomParticipant = `-- name: IsRoomParticipant :one
-SELECT EXISTS (
-    SELECT 1
-    FROM room_participants
-    WHERE roomid = $1 AND uid = $2
-) AS is_participant
-`
-
-type IsRoomParticipantParams struct {
-	Roomid string
-	Uid    int32
-}
-
-func (q *Queries) IsRoomParticipant(ctx context.Context, arg IsRoomParticipantParams) (bool, error) {
-	row := q.db.QueryRow(ctx, isRoomParticipant, arg.Roomid, arg.Uid)
-	var is_participant bool
-	err := row.Scan(&is_participant)
-	return is_participant, err
-}
-
 const markRoomRead = `-- name: MarkRoomRead :exec
 UPDATE room_participants rp
-SET last_read_messageid = COALESCE(
-    (SELECT MAX(c.messageid) FROM conversation c WHERE c.roomid = $1), 0
+SET last_read_messageid = (
+    SELECT COALESCE(MAX(c.messageid), 0) FROM conversation c
+    WHERE c.roomid = rp.roomid
 )
 WHERE rp.roomid = $1 AND rp.uid = $2
 `
@@ -245,18 +144,45 @@ func (q *Queries) MarkRoomRead(ctx context.Context, arg MarkRoomReadParams) erro
 	return err
 }
 
-const updateRoomLastMessage = `-- name: UpdateRoomLastMessage :exec
-UPDATE room
-SET last_message_at = $2
-WHERE roomid = $1
+const sendDM = `-- name: SendDM :one
+WITH dm AS (
+    INSERT INTO room (dm_key, last_message_at)
+    VALUES ($3::text, now())
+    ON CONFLICT (dm_key) DO UPDATE SET last_message_at = now()
+    RETURNING roomid
+), participants AS (
+    INSERT INTO room_participants (roomid, uid)
+    SELECT roomid, $1::int FROM dm
+    UNION ALL
+    SELECT roomid, $4::int FROM dm
+    ON CONFLICT (roomid, uid) DO NOTHING
+)
+INSERT INTO conversation (roomid, uid, message)
+SELECT roomid, $1::int, $2::text FROM dm
+RETURNING messageid, roomid, uid, message, created_at
 `
 
-type UpdateRoomLastMessageParams struct {
-	Roomid        string
-	LastMessageAt pgtype.Timestamptz
+type SendDMParams struct {
+	Sender    int32
+	Message   string
+	DmKey     string
+	Recipient int32
 }
 
-func (q *Queries) UpdateRoomLastMessage(ctx context.Context, arg UpdateRoomLastMessageParams) error {
-	_, err := q.db.Exec(ctx, updateRoomLastMessage, arg.Roomid, arg.LastMessageAt)
-	return err
+func (q *Queries) SendDM(ctx context.Context, arg SendDMParams) (Conversation, error) {
+	row := q.db.QueryRow(ctx, sendDM,
+		arg.Sender,
+		arg.Message,
+		arg.DmKey,
+		arg.Recipient,
+	)
+	var i Conversation
+	err := row.Scan(
+		&i.Messageid,
+		&i.Roomid,
+		&i.Uid,
+		&i.Message,
+		&i.CreatedAt,
+	)
+	return i, err
 }

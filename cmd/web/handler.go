@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Jeffail/gabs/v2"
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/starfederation/datastar-go/datastar"
-	"github.com/sumit-poudel/astral/cmd/web/model"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/internal/soc"
 	"github.com/sumit-poudel/astral/internal/validator"
@@ -49,97 +49,64 @@ func (app *application) ws(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *application) getInbox(w http.ResponseWriter, r *http.Request) {
-	app.renderInbox(w, r, app.newTemplateData(r))
-}
+	data := app.newTemplateData(r)
 
-func (app *application) getRoom(w http.ResponseWriter, r *http.Request) {
-	var signals struct {
-		RoomID string `json:"roomid"`
-	}
-	if err := datastar.ReadSignals(r, &signals); err != nil {
-		app.clientError(w, http.StatusBadRequest)
-		return
-	}
-
-	roomID := strings.TrimSpace(signals.RoomID)
-	if roomID == "" {
-		app.clientError(w, http.StatusBadRequest)
-		return
-	}
-
-	dataTemplate := app.newTemplateData(r)
-	uid := dataTemplate.User.Uid
-
-	isParticipant, err := app.queries.IsRoomParticipant(r.Context(), db.IsRoomParticipantParams{
-		Roomid: roomID,
-		Uid:    uid,
+	dms, err := app.queries.GetDMSidebar(r.Context(), db.GetDMSidebarParams{
+		Uid:   data.User.Uid,
+		Limit: 30, // to be changed
 	})
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	if !isParticipant {
-		app.notFound(w, r)
+	data.DMSidebar = dms
+
+	if err := app.template.InboxRenderer(data).Render(r.Context(), w); err != nil {
+		app.logger.Error("failed to render inbox", "error", err)
+	}
+}
+
+func (app *application) getRoom(w http.ResponseWriter, r *http.Request) {
+	var err error
+	var signals struct {
+		RoomId string `json:"roomid"`
+		Offset int64  `json:"offset"`
+	}
+	if err = datastar.ReadSignals(r, &signals); err != nil || signals.RoomId == "" {
+		app.clientError(w, http.StatusBadRequest)
 		return
 	}
 
-	peer, err := app.queries.GetRoomPeer(r.Context(), db.GetRoomPeerParams{
-		Roomid: roomID,
-		Uid:    uid,
-	})
+	data := app.newTemplateData(r)
+
+	roomPear, err := app.queries.GetRoomPeer(r.Context(), db.GetRoomPeerParams{Roomid: signals.RoomId, Uid: data.User.Uid})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			app.notFound(w, r)
+			app.clientError(w, http.StatusForbidden)
 			return
 		}
 		app.serverError(w, r, err)
 		return
 	}
-
-	messages, err := app.queries.GetRoomMessages(r.Context(), db.GetRoomMessagesParams{
-		Roomid: roomID,
-		Limit:  50,
+	data.Messages, err = app.queries.GetRoomMessages(r.Context(), db.GetRoomMessagesParams{
+		Roomid: signals.RoomId,
+		Ofset:  int32(signals.Offset),
+		Lim:    15,
 	})
 	if err != nil {
 		app.serverError(w, r, err)
-		return
 	}
-
-	if err := app.queries.MarkRoomRead(r.Context(), db.MarkRoomReadParams{
-		Roomid: roomID,
-		Uid:    uid,
-	}); err != nil {
-		app.serverError(w, r, err)
-		return
-	}
-
-	dataTemplate.SelectedRoom = roomID
-	dataTemplate.SelectedPeer = peer
-	dataTemplate.Messages = messages
-
 	sse := datastar.NewSSE(w, r)
-	if err := sse.PatchElementTempl(
-		app.template.RoomPanel(dataTemplate),
-		datastar.WithSelectorID("room-panel"),
-		datastar.WithMode(datastar.ElementPatchModeOuter),
-	); err != nil {
-		app.logger.Error("failed to patch inbox room", "error", err)
+	userJson := gabs.New()
+	userJson.Set(signals.RoomId, "roomid")
+	userJson.Set(signals.Offset+15, "offset")
+	userJson.Set(roomPear.Handle, "handle")
+	userJson.Set(roomPear.Name, "name")
+	if len(data.Messages) < 15 {
+		userJson.Set(true, "end")
 	}
-}
-
-func (app *application) renderInbox(w http.ResponseWriter, r *http.Request, dataTemplate model.TemplateData) {
-	dms, err := app.queries.GetDMSidebar(r.Context(), db.GetDMSidebarParams{
-		Uid:    dataTemplate.User.Uid,
-		Limit:  30,
-		Offset: 0,
-	})
-	if err != nil {
-		app.serverError(w, r, err)
-		return
-	}
-	dataTemplate.DMSidebar = dms
-
-	app.template.InboxRenderer(dataTemplate).Render(r.Context(), w)
+	sse.MarshalAndPatchSignals(userJson)
+	sse.PatchElementTempl(app.template.RoomPanel(data), datastar.WithSelector("#messages"), datastar.WithModeAppend())
 }
 
 /*
