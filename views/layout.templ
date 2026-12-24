@@ -54,14 +54,14 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 					</svg>
 				</div>
 				<hr class="border-border-button border h-4"/>
-				<div data-signals="{dropdown: false}">
-					<div data-on:click="$dropdown = !$dropdown" data-on:click__outside="$dropdown = false" class="relative hover:cursor-pointer bg-primary-foreground p-1 rounded-full flex justify-between items-center border-2 border-surface-muted">
+				<div data-signals="{_dropdown: false}">
+					<div data-on:click="$_dropdown = !$_dropdown" data-on:click__outside="$_dropdown = false" class="relative hover:cursor-pointer bg-primary-foreground p-1 rounded-full flex justify-between items-center border-2 border-surface-muted">
 						<button class="text-xs uppercase hover:cursor-pointer bg-primary rounded-full size-7 p-2 text-primary-foreground text-center">{ temp.getUserName(dataTemplate.User.Name) }</button>
 						<div class="p-1 font-light text-sm w-fit max-w-16 overflow-hidden text-ellipsis whitespace-nowrap">
 							{ dataTemplate.User.Name }
 						</div>
 						if dataTemplate.IsAuthenticated {
-							<div data-show="$dropdown == true" style="display: none" class="absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
+							<div data-show="$_dropdown == true" style="display: none" class="absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
 								<a
 									href={ "/" + dataTemplate.User.Handle }
 									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
@@ -101,7 +101,7 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 							</div>
 						} else {
 							<div
-								data-show="$dropdown == true"
+								data-show="$_dropdown == true"
 								style="display: none"
 								class="absolute right-0 top-full z-50 mt-2 flex w-48 flex-col rounded-xl border border-border bg-surface-subtle p-2 shadow-xl"
 							>

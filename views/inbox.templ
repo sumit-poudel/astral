@@ -32,7 +32,7 @@ templ (temp *Tempalate) inbox(dataTemplate model.TemplateData) {
 						<div data-text="$name[0]" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary p-2 text-center text-lg uppercase text-primary-foreground"></div>
 						<div class="min-w-0">
 							<div data-text="$name" class="truncate font-semibold"></div>
-							<div data-text="'@'+$handle" class="truncate text-sm text-foreground-muted"></div>
+							<a data-attr:href="'/'+$handle" data-text="'@'+$handle" class="truncate text-sm text-foreground-muted"></a>
 						</div>
 					</div>
 					<div
