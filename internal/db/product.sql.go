@@ -12,7 +12,7 @@ import (
 )
 
 const getProduct = `-- name: GetProduct :one
-SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.uid FROM product INNER JOIN users ON product.seller_id = users.uid WHERE product.pid = $1
+SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.handle FROM product INNER JOIN users ON product.seller_id = users.uid WHERE product.pid = $1
 `
 
 type GetProductRow struct {
@@ -26,7 +26,7 @@ type GetProductRow struct {
 	Discount    int32
 	CreatedAt   pgtype.Timestamptz
 	Name        string
-	Uid         int32
+	Handle      string
 }
 
 func (q *Queries) GetProduct(ctx context.Context, pid int32) (GetProductRow, error) {
@@ -43,13 +43,13 @@ func (q *Queries) GetProduct(ctx context.Context, pid int32) (GetProductRow, err
 		&i.Discount,
 		&i.CreatedAt,
 		&i.Name,
-		&i.Uid,
+		&i.Handle,
 	)
 	return i, err
 }
 
 const getProducts = `-- name: GetProducts :many
-SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.uid FROM product INNER JOIN users ON product.seller_id = users.uid Limit $1 OFFSET $2
+SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.handle FROM product INNER JOIN users ON product.seller_id = users.uid Limit $1 OFFSET $2
 `
 
 type GetProductsParams struct {
@@ -68,7 +68,7 @@ type GetProductsRow struct {
 	Discount    int32
 	CreatedAt   pgtype.Timestamptz
 	Name        string
-	Uid         int32
+	Handle      string
 }
 
 func (q *Queries) GetProducts(ctx context.Context, arg GetProductsParams) ([]GetProductsRow, error) {
@@ -91,7 +91,7 @@ func (q *Queries) GetProducts(ctx context.Context, arg GetProductsParams) ([]Get
 			&i.Discount,
 			&i.CreatedAt,
 			&i.Name,
-			&i.Uid,
+			&i.Handle,
 		); err != nil {
 			return nil, err
 		}

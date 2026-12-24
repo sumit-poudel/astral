@@ -1,22 +1,27 @@
 package soc
 
 import (
+	"context"
 	"log/slog"
 	"sync"
 
 	"github.com/coder/websocket"
 )
 
+type MessageSaver func(ctx context.Context, from int32, toHandle string, message string) (SavedMessage, error)
+
 type Hub struct {
 	mu      sync.RWMutex
 	clients map[int]map[*Client]bool
 	log     *slog.Logger
+	saver   MessageSaver
 }
 
-func NewHub(log *slog.Logger) *Hub {
+func NewHub(log *slog.Logger, saver MessageSaver) *Hub {
 	return &Hub{
 		clients: make(map[int]map[*Client]bool),
 		log:     log,
+		saver:   saver,
 	}
 }
 
@@ -42,20 +47,26 @@ func (hub *Hub) UnRegister(client *Client) {
 	}
 }
 
-func (hub *Hub) Route(client *Client, evt Event) {
+func (hub *Hub) Route(ctx context.Context, client *Client, evt Event) {
 	switch evt.Type {
 	case EvtSendMessage:
-		var paylod Message
-		if err := evt.Decode(&paylod); err != nil {
+		var payload Message
+		if err := evt.Decode(&payload); err != nil {
 			hub.log.Error("Failed to decode payload", "error", err)
 			return
 		}
-		outbound, err := PrepareOutBoundMessage(paylod)
+		saved, err := hub.saver(ctx, int32(client.Uid), payload.Handle, payload.Msg)
+		if err != nil {
+			hub.log.Error("Failed to save message", "from", client.Uid, "to", payload.Handle, "error", err)
+			return
+		}
+		outbound, err := PrepareOutBoundMessage(client.Handle, saved)
 		if err != nil {
 			hub.log.Error("Failed to prepare outbound message", "error", err)
 			return
 		}
-		hub.sendToUser(paylod.To, outbound)
+		hub.sendToUser(int(saved.From), outbound)
+		hub.sendToUser(int(saved.ToUid), outbound)
 	default:
 		client.Conn.Close(websocket.StatusUnsupportedData, "unsupported event type")
 	}

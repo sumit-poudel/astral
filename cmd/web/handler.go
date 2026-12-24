@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Jeffail/gabs/v2"
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/starfederation/datastar-go/datastar"
-	"github.com/sumit-poudel/astral/cmd/web/model"
 	"github.com/sumit-poudel/astral/internal/db"
 	"github.com/sumit-poudel/astral/internal/soc"
 	"github.com/sumit-poudel/astral/internal/validator"
@@ -28,56 +28,89 @@ import (
 
 func (app *application) ws(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
-	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		InsecureSkipVerify: true,
-	})
+	acceptOpts := &websocket.AcceptOptions{}
+	patterns, err := serverOriginPatterns()
+	if err != nil {
+		app.logger.Error("invalid SERVER_URL", "error", err)
+	} else {
+		acceptOpts.OriginPatterns = patterns
+	}
+	conn, err := websocket.Accept(w, r, acceptOpts)
 	if err != nil {
 		app.logger.Error("failed to accept websocket connection", "err", err)
 		return
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	client := soc.NewClient(app.hub, int(dataTemplate.User.Uid), conn)
+	client := soc.NewClient(app.hub, int(dataTemplate.User.Uid), dataTemplate.User.Handle, conn)
 	app.hub.Register(client)
 	go client.WritePump(ctx)
 	client.ReadPump(ctx)
 }
 
 func (app *application) getInbox(w http.ResponseWriter, r *http.Request) {
-	app.renderInbox(w, r, app.newTemplateData(r))
-}
+	data := app.newTemplateData(r)
 
-func (app *application) getInboxWithRoom(w http.ResponseWriter, r *http.Request) {
-	dataTemplate := app.newTemplateData(r)
-
-	roomID := r.PathValue("roomid")
-	exists, err := app.queries.CheckRoomExists(r.Context(), roomID)
-	if err != nil {
-		app.serverError(w, r, err)
-		return
-	}
-	if !exists {
-		app.notFound(w, r)
-		return
-	}
-	dataTemplate.SelectedRoom = roomID
-
-	app.renderInbox(w, r, dataTemplate)
-}
-
-func (app *application) renderInbox(w http.ResponseWriter, r *http.Request, dataTemplate model.TemplateData) {
 	dms, err := app.queries.GetDMSidebar(r.Context(), db.GetDMSidebarParams{
-		Uid:    dataTemplate.User.Uid,
-		Limit:  30,
-		Offset: 0,
+		Uid:   data.User.Uid,
+		Limit: 30, // to be changed
 	})
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	dataTemplate.DMSidebar = dms
+	data.DMSidebar = dms
 
-	app.template.InboxRenderer(dataTemplate).Render(r.Context(), w)
+	if err := app.template.InboxRenderer(data).Render(r.Context(), w); err != nil {
+		app.logger.Error("failed to render inbox", "error", err)
+	}
+}
+
+func (app *application) getRoom(w http.ResponseWriter, r *http.Request) {
+	var err error
+	var signals struct {
+		RoomId string `json:"roomid"`
+		Offset int64  `json:"offset"`
+	}
+	if err = datastar.ReadSignals(r, &signals); err != nil || signals.RoomId == "" {
+		app.clientError(w, http.StatusBadRequest)
+		return
+	}
+
+	data := app.newTemplateData(r)
+
+	roomPear, err := app.queries.GetRoomPeer(r.Context(), db.GetRoomPeerParams{Roomid: signals.RoomId, Uid: data.User.Uid})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			app.clientError(w, http.StatusForbidden)
+			return
+		}
+		app.serverError(w, r, err)
+		return
+	}
+	data.Messages, err = app.queries.GetRoomMessages(r.Context(), db.GetRoomMessagesParams{
+		Roomid: signals.RoomId,
+		Ofset:  int32(signals.Offset),
+		Lim:    15,
+	})
+	if err != nil {
+		app.serverError(w, r, err)
+	}
+	sse := datastar.NewSSE(w, r)
+	userJson := gabs.New()
+	userJson.Set(signals.RoomId, "roomid")
+	userJson.Set(signals.Offset+15, "offset")
+	userJson.Set(roomPear.Handle, "handle")
+	userJson.Set(roomPear.Name, "name")
+	if len(data.Messages) < 15 {
+		userJson.Set(true, "end")
+	}
+	sse.MarshalAndPatchSignals(userJson)
+	sse.PatchElementTempl(app.template.RoomPanel(data), datastar.WithSelector("#messages"), datastar.WithModeAppend())
+}
+
+func (app *application) getProfileRoom(w http.ResponseWriter, r *http.Request) {
+
 }
 
 /*
@@ -285,7 +318,7 @@ func (app *application) getIndex(w http.ResponseWriter, r *http.Request) {
 func (app *application) profile(w http.ResponseWriter, r *http.Request) {
 	handel := r.PathValue("handel")
 	dataTemplate := app.newTemplateData(r)
-	userProfile, err := app.queries.GetPublicProfile(r.Context(), handel)
+	userProfilePublic, err := app.queries.GetPublicProfile(r.Context(), handel)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			app.notFound(w, r)
@@ -295,23 +328,36 @@ func (app *application) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	isOwned := strings.Compare(handel, dataTemplate.User.Handle) == 0
-	dataTemplate.UserProfile = userProfile
-	app.template.ProfileRenderer(dataTemplate, isOwned).Render(r.Context(), w)
+	dataTemplate.UserProfile.PublicProfileInfo = userProfilePublic
+
+	dataTemplate.UserProfile.IsOwned = isOwned
+	if !isOwned {
+		roomId, err := app.queries.GetDMRoomBetweenUsers(r.Context(), db.GetDMRoomBetweenUsersParams{Uid: dataTemplate.User.Uid, Uid_2: userProfilePublic.Uid})
+		if err != nil {
+			if !errors.Is(err, pgx.ErrNoRows) {
+				app.serverError(w, r, err)
+				return
+			}
+			dataTemplate.UserProfile.RoomID = ""
+		}
+		dataTemplate.UserProfile.RoomID = roomId
+	}
+	app.template.ProfileRenderer(dataTemplate).Render(r.Context(), w)
 }
 
 func (app *application) getEditProfile(w http.ResponseWriter, r *http.Request) {
 	dataTemplate := app.newTemplateData(r)
-	userProfile, err := app.queries.GetPublicProfile(r.Context(), dataTemplate.User.Handle)
+	userProfilePublic, err := app.queries.GetPublicProfile(r.Context(), dataTemplate.User.Handle)
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	if userProfile.Uid != dataTemplate.User.Uid {
+	if userProfilePublic.Uid != dataTemplate.User.Uid {
 		w.WriteHeader(http.StatusForbidden)
 		app.clientError(w, http.StatusForbidden)
 		return
 	}
-	dataTemplate.UserProfile = userProfile
+	dataTemplate.UserProfile.PublicProfileInfo = userProfilePublic
 	app.template.EditProfileRenderer(dataTemplate).Render(r.Context(), w)
 }
 

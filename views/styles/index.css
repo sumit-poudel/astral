@@ -90,7 +90,6 @@
 @utility delay-boing-2 {
   animation-delay: -0.63s;
 }
-
 @utility hero-gradient {
   background-color: #141414;
   background-image: radial-gradient(
@@ -144,5 +143,15 @@
   .pill:has(input[type='checkbox']:checked) {
     border: 1px solid black;
     color: black;
+  }
+  .send-container {
+    display: flex;
+    justify-content: end;
+    padding: 0.1rem 0.5rem;
+  }
+  .receive-container {
+    display: flex;
+    justify-content: start;
+    padding: 0.1rem 0.5rem;
   }
 }

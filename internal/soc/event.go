@@ -15,28 +15,44 @@ type Event struct {
 }
 
 type Message struct {
-	To  int    `json:"to"`
-	Msg string `json:"message"`
+	Handle string `json:"handle"`
+	Msg    string `json:"message"`
+}
+
+type SavedMessage struct {
+	From      int32
+	ToUid     int32
+	ToHandle  string
+	RoomID    string
+	MessageID int64
+	Message   string
+	CreatedAt time.Time
 }
 
 type OutBoundMessage struct {
-	To   int       `json:"to"`
-	Msg  string    `json:"message"`
-	Time time.Time `json:"time"`
+	To        string    `json:"to"`
+	From      string    `json:"from"`
+	RoomID    string    `json:"roomid"`
+	MessageID int64     `json:"messageid"`
+	Msg       string    `json:"message"`
+	Time      time.Time `json:"time"`
 }
 
 func (e Event) Decode(v any) error {
 	return json.Unmarshal(e.Payload, v)
 }
 
-func PrepareOutBoundMessage(p Message) (Event, error) {
+func PrepareOutBoundMessage(fromHandle string, saved SavedMessage) (Event, error) {
 	b, err := json.Marshal(OutBoundMessage{
-		To:   p.To,
-		Msg:  p.Msg,
-		Time: time.Now().UTC(),
+		To:        saved.ToHandle,
+		From:      fromHandle,
+		RoomID:    saved.RoomID,
+		MessageID: saved.MessageID,
+		Msg:       saved.Message,
+		Time:      saved.CreatedAt.UTC(),
 	})
 	if err != nil {
 		return Event{}, err
 	}
-	return Event{Type: "send_message", Payload: b}, nil
+	return Event{Type: EvtSendMessage, Payload: b}, nil
 }

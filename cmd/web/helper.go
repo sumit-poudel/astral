@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"os"
 	"runtime/debug"
 	"strings"
 
@@ -28,6 +32,10 @@ func (app *application) clientError(w http.ResponseWriter, code int) {
 }
 
 func (app *application) serverError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, context.Canceled) {
+		app.logger.Info("request canceled by client", "err", err)
+		return
+	}
 	var (
 		method = r.Method
 		uri    = r.URL.RequestURI()
@@ -93,7 +101,7 @@ func (app *application) newTemplateData(r *http.Request) model.TemplateData {
 	if app.isAuthenticated(r) {
 		return model.TemplateData{
 			User:            user,
-			UserProfile:     db.GetPublicProfileRow{},
+			UserProfile:     model.UserProfile{},
 			Products:        []db.GetProductsRow{},
 			Product:         db.GetProductRow{},
 			IsAuthenticated: true,
@@ -134,18 +142,24 @@ func (app *application) trimString(str string) string {
 	return strings.TrimSpace(str)
 }
 
-func (app *application) parseDMKey(dmKey string) (int32, int32, error) {
-	b, err := base64.URLEncoding.DecodeString(dmKey)
+func roomKey(a, b int32) string {
+	if a > b {
+		a, b = b, a
+	}
+	return base64.URLEncoding.EncodeToString(fmt.Appendf(nil, "%d:%d", a, b))
+}
+
+func serverOriginPatterns() ([]string, error) {
+	serverURL := strings.TrimSpace(os.Getenv("SERVER_URL"))
+	if serverURL == "" {
+		return nil, nil
+	}
+	u, err := url.Parse(serverURL)
 	if err != nil {
-		return 0, 0, err
+		return nil, err
 	}
-	var a, c int32
-	n, err := fmt.Sscanf(string(b), "%d:%d", &a, &c)
-	if err != nil {
-		return 0, 0, err
+	if u.Host == "" {
+		return nil, fmt.Errorf("SERVER_URL has no host: %q", serverURL)
 	}
-	if n != 2 {
-		return 0, 0, fmt.Errorf("invalid dmKey format")
-	}
-	return a, c, nil
+	return []string{u.Host}, nil
 }

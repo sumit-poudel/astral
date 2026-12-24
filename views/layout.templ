@@ -18,7 +18,7 @@ templ (temp *Tempalate) Head(title string) {
 		<title>{ title }</title>
 		<link href="/static/boiler.css" rel="stylesheet"/>
 		<link href="/static/styles.css" rel="stylesheet"/>
-		<script type="module" src="/static/datastar.js"></script>
+		<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"></script>
 	</head>
 }
 
@@ -54,14 +54,14 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 					</svg>
 				</div>
 				<hr class="border-border-button border h-4"/>
-				<div data-signals="{dropdown: false}">
-					<div data-on:click="$dropdown = !$dropdown" data-on:click__outside="$dropdown = false" class="relative hover:cursor-pointer bg-primary-foreground p-1 rounded-full flex justify-between items-center border-2 border-surface-muted">
+				<div data-signals="{_dropdown: false}">
+					<div data-on:click="$_dropdown = !$_dropdown" data-on:click__outside="$_dropdown = false" class="relative hover:cursor-pointer bg-primary-foreground p-1 rounded-full flex justify-between items-center border-2 border-surface-muted">
 						<button class="text-xs uppercase hover:cursor-pointer bg-primary rounded-full size-7 p-2 text-primary-foreground text-center">{ temp.getUserName(dataTemplate.User.Name) }</button>
 						<div class="p-1 font-light text-sm w-fit max-w-16 overflow-hidden text-ellipsis whitespace-nowrap">
 							{ dataTemplate.User.Name }
 						</div>
 						if dataTemplate.IsAuthenticated {
-							<div data-show="$dropdown == true" style="display: none" class="absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
+							<div data-show="$_dropdown == true" style="display: none" class="absolute right-0 top-full flex flex-col mt-2 w-48 bg-surface-subtle border border-border rounded-md shadow-lg p-2">
 								<a
 									href={ "/" + dataTemplate.User.Handle }
 									class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-surface-muted"
@@ -101,7 +101,7 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 							</div>
 						} else {
 							<div
-								data-show="$dropdown == true"
+								data-show="$_dropdown == true"
 								style="display: none"
 								class="absolute right-0 top-full z-50 mt-2 flex w-48 flex-col rounded-xl border border-border bg-surface-subtle p-2 shadow-xl"
 							>
@@ -220,23 +220,40 @@ templ (temp *Tempalate) Footer(year string) {
 
 templ (temp *Tempalate) SidebarItems(items []db.GetDMSidebarRow, nextOffset int, hasMore bool) {
 	for _, it := range items {
-		<a href={ templ.URL("/direct/t/" + it.Roomid) } class="flex px-4 py-2 hover:bg-surface-muted">
-			<div class="text-lg uppercase hover:cursor-pointer bg-primary rounded-full size-10 p-2 text-primary-foreground text-center">{ temp.getUserName(it.OtherName) }</div>
-			<div class="flex flex-col justify-center gap-1 ml-3 overflow-hidden">
-				<span class="font-semibold">{ it.OtherName }</span>
+		<div data-sidebar-room-id={ it.Roomid } data-on:click={ "$roomid = '" + it.Roomid + "'; @get('/direct/room')" } class="flex px-1 justify-start items-center gap-2 py-2 hover:bg-surface-muted hover:cursor-pointer">
+			<div class="text-lg uppercase bg-primary rounded-full size-10 p-2 text-primary-foreground text-center">{ temp.getUserName(it.OtherName) }</div>
+			<div class="flex flex-1 flex-col justify-start">
+				<div class="font-semibold">{ it.OtherName }</div>
 				if it.LastMessage != "" {
-					<span class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">start a conversation...</span>
+					<div class="flex">
+						<div data-last-message class="flex-1 text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ it.LastMessage }</div>
+						<div data-last-time class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ temp.parseTime(it.LastTime) }</div>
+					</div>
 				} else {
-					<span class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">{ it.LastMessage }</span>
+					<div data-last-message class="text-sm text-foreground-muted overflow-hidden text-ellipsis whitespace-nowrap">start a conversation...</div>
 				}
 			</div>
-		</a>
+		</div>
 	}
 	if hasMore {
 		<div
 			id="sidebar-sentinel"
 			data-on-intersect__once="test"
 		></div>
+	}
+}
+
+templ (temp *Tempalate) RoomPanel(dataTemplate model.TemplateData) {
+	for _, msg := range dataTemplate.Messages {
+		if msg.Uid == dataTemplate.User.Uid {
+			<div class="send-container">
+				<div class="max-w-md rounded-2xl bg-primary px-4 py-2 text-sm wrap-break-word text-primary-foreground">{ msg.Message }</div>
+			</div>
+		} else {
+			<div class="receive-container">
+				<div class="max-w-md rounded-2xl border border-border bg-surface-muted px-4 py-2 text-sm wrap-break-word">{ msg.Message }</div>
+			</div>
+		}
 	}
 }
 

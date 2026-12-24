@@ -26,7 +26,7 @@ func (app *application) router() http.Handler {
 	mux.Handle("POST /logout", protected.ThenFunc(app.logOut))
 	mux.Handle("GET /ws", protected.ThenFunc(app.ws))
 	mux.Handle("GET /direct/inbox", protected.ThenFunc(app.getInbox))
-	mux.Handle("GET /direct/t/{roomid}", protected.ThenFunc(app.getInboxWithRoom))
+	mux.Handle("GET /direct/room", protected.ThenFunc(app.getRoom))
 	mux.Handle("GET /account/edit", protected.ThenFunc(app.getEditProfile))
 	mux.Handle("POST /account/edit", protected.ThenFunc(app.postEditProfile))
 	mux.Handle("GET /upload", protected.ThenFunc(app.getUpload))
