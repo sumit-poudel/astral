@@ -11,9 +11,10 @@ a minimal digital content marketplace with powered by
 4. sqlc - generate type-safe code from SQL
 5. goose - database migration tool
 6. datastar - hybrid frontend framework
-7. scs - session pgx based
-8. rustfs - s3 bucket
-9. docker - containerization
+7. coder/websocket - web-socket library
+8. scs - session pgx based
+9. rustfs - s3 bucket
+10. docker - containerization
 
 # Steps to get started
 
@@ -34,6 +35,10 @@ docker-compose up -d
 ├── assets
 │   └── logo.svg
 ├── cmd
+│   ├── cli
+│   │   └── cli.go
+│   ├── ml
+│   │   └── main.go
 │   └── web
 │       ├── model
 │       │   └── template.go
@@ -42,23 +47,35 @@ docker-compose up -d
 │       ├── helper.go
 │       ├── helper_test.go
 │       ├── main.go
+│       ├── messages.go
 │       ├── middleware.go
 │       └── routes.go
 ├── data
 │   ├── migrations
 │   │   ├── 20260917123431_astral.sql
-│   │   └── 20260922182517_session.sql
+│   │   ├── 20260922182517_session.sql
+│   │   ├── 20261212115057_category.sql
+│   │   ├── 20261215073632_profile.sql
+│   │   └── 20261219034415_chat.sql
 │   └── queries
+│       ├── category.sql
+│       ├── messages.sql
 │       ├── product.sql
 │       └── user.sql
 ├── internal
 │   ├── bucket
 │   │   └── s3.go
 │   ├── db
+│   │   ├── category.sql.go
 │   │   ├── db.go
+│   │   ├── messages.sql.go
 │   │   ├── models.go
 │   │   ├── product.sql.go
 │   │   └── user.sql.go
+│   ├── soc
+│   │   ├── client.go
+│   │   ├── event.go
+│   │   └── hub.go
 │   └── validator
 │       ├── constant.go
 │       └── validator.go
@@ -66,14 +83,22 @@ docker-compose up -d
 │   ├── static
 │   │   ├── assets
 │   │   │   └── logo.svg
+│   │   ├── js
+│   │   │   ├── datastar.js
+│   │   │   ├── reconnecting-websocket.min.js
+│   │   │   └── soc.js
 │   │   ├── boiler.css
-│   │   ├── datastar.js
 │   │   └── styles.css
 │   ├── styles
 │   │   └── index.css
+│   ├── editProfile.templ
+│   ├── editProfile_templ.go
 │   ├── error.templ
 │   ├── error_templ.go
-│   ├── helper.go
+│   ├── forbidden.templ
+│   ├── forbidden_templ.go
+│   ├── inbox.templ
+│   ├── inbox_templ.go
 │   ├── index.templ
 │   ├── index_templ.go
 │   ├── layout.templ
@@ -84,6 +109,8 @@ docker-compose up -d
 │   ├── notfound_templ.go
 │   ├── product.templ
 │   ├── product_templ.go
+│   ├── profile.templ
+│   ├── profile_templ.go
 │   ├── search.templ
 │   ├── search_templ.go
 │   ├── signup.templ
@@ -95,13 +122,13 @@ docker-compose up -d
 ├── .dockerignore
 ├── .env.example
 ├── .gitignore
-├── bun.lock
+├── datastar.js
 ├── docker-compose.yaml
 ├── Dockerfile
 ├── go.mod
 ├── go.sum
+├── LICENSE
 ├── Makefile
-├── package-lock.json
 ├── package.json
 ├── README.md
 └── sqlc.yaml
