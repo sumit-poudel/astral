@@ -1,44 +1,56 @@
 package views
 
-import "github.com/sumit-poudel/astral/cmd/web/model"
+import (
+	"github.com/sumit-poudel/astral/cmd/web/model"
+	"net/url"
+)
 
 templ (temp *Tempalate) profile(data model.TemplateData) {
-	<div>
-		<div>
-			<section>
-				@temp.Container() {
-					<div>
-						<div class="flex gap-8 items-center">
-							<div class="text-6xl uppercase bg-primary flex justify-center items-center rounded-full size-20">
-								<div class="text-primary-foreground text-center">{ temp.getUserName(data.UserProfile.PublicProfileInfo.Name) }</div>
-							</div>
-							<div class="flex flex-col flex-1 gap-2">
-								<div class="text-2xl font-bold capitalize">{ data.UserProfile.PublicProfileInfo.Name }</div>
-								<div>
-									<div>&#64;{ data.UserProfile.PublicProfileInfo.Handle }</div>
-									if data.UserProfile.PublicProfileInfo.Bio != "" {
-										<div class="text-sm text-primary-muted ">{ data.UserProfile.PublicProfileInfo.Bio }</div>
-									} else {
-										<div class="text-sm text-primary-muted ">404 no bio found</div>
-									}
-								</div>
-								<div class="flex gap-4 text-sm font-medium text-primary-muted">
-									<div>{ data.UserProfile.PublicProfileInfo.AssetCount } Assets</div>
-									<div>{ data.UserProfile.PublicProfileInfo.SalesCount } Sales</div>
-								</div>
-							</div>
-							if data.UserProfile.IsOwned {
-								<a href="/account/edit" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Edit Profile</a>
-							} else if data.IsAuthenticated {
-								<button type="button" data-on:click="$messageOpen = true" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full hover:cursor-pointer">Message</button>
-							} else {
-								<a href="/login" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Message</a>
-							}
+	<div class="w-full h-full flex flex-col">
+		<section>
+			@temp.Container("") {
+				<div>
+					<div class="flex gap-8 items-center">
+						<div class="text-6xl uppercase bg-primary flex justify-center items-center rounded-full size-20">
+							<div class="text-primary-foreground text-center">{ temp.getUserName(data.UserProfile.PublicProfileInfo.Name) }</div>
 						</div>
+						<div class="flex flex-col flex-1 gap-2">
+							<div class="text-2xl font-bold capitalize">{ data.UserProfile.PublicProfileInfo.Name }</div>
+							<div>
+								<div>&#64;{ data.UserProfile.PublicProfileInfo.Handle }</div>
+								if data.UserProfile.PublicProfileInfo.Bio != "" {
+									<div class="text-sm text-primary-muted ">{ data.UserProfile.PublicProfileInfo.Bio }</div>
+								} else {
+									<div class="text-sm text-primary-muted ">404 no bio found</div>
+								}
+							</div>
+							<div class="flex gap-4 text-sm font-medium text-primary-muted">
+								<div>{ data.UserProfile.PublicProfileInfo.AssetCount } Assets</div>
+								<div>{ data.UserProfile.PublicProfileInfo.SalesCount } Sales</div>
+							</div>
+						</div>
+						if data.UserProfile.IsOwned {
+							<a href="/account/edit" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Edit Profile</a>
+						} else if data.IsAuthenticated {
+							<button type="button" data-on:click="$messageOpen = true" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full hover:cursor-pointer">Message</button>
+						} else {
+							<a href="/login" class="bg-primary-foreground font-medium text-sm font-mono p-2 px-4 border-2 border-border-button rounded-full">Message</a>
+						}
 					</div>
-				}
-			</section>
-		</div>
+				</div>
+			}
+		</section>
+		<section class="flex-1">
+			@temp.Container("h-full") {
+				<div class="text-2xl font-bold font-mono">Products</div>
+				<div data-signals="{limit:10,offset:0}" data-init={ "@get('/p/" + url.PathEscape(data.UserProfile.PublicProfileInfo.Handle) + "?limit=10&offset=0')" }>
+					<div id="user-products" class="flex flex-col h-full w-full justify-center items-center">
+						<svg class="mr-3 -ml-1 size-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+						<div class="text-2xl font-bold font-mono">loading!</div>
+					</div>
+				</div>
+			}
+		</section>
 	</div>
 }
 

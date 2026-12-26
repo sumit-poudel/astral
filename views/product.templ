@@ -5,7 +5,7 @@ import "github.com/sumit-poudel/astral/cmd/web/model"
 templ (temp *Tempalate) product(data model.TemplateData) {
 	<div>
 		<section>
-			@temp.Container() {
+			@temp.Container("") {
 				<div class="flex gap-6 items-start">
 					<!-- left: gallery + details -->
 					<div data-signals="{activeColor:'tertiary'}" class="flex-1 min-w-0 max-w-4/5">

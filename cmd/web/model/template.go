@@ -4,8 +4,9 @@ import "github.com/sumit-poudel/astral/internal/db"
 
 type UserProfile struct {
 	PublicProfileInfo db.GetPublicProfileRow
-	RoomID  string
-	IsOwned bool
+	RoomID            string
+	IsOwned           bool
+	UserProducts      []db.GetUserProductsRow
 }
 
 type TemplateData struct {

@@ -16,6 +16,7 @@ func (app *application) router() http.Handler {
 
 	mux.Handle("GET /{$}", dynamic.ThenFunc(app.getIndex))
 	mux.Handle("GET /{handel}", dynamic.ThenFunc(app.profile))
+	mux.Handle("GET /p/{handle}", dynamic.ThenFunc(app.getProducts))
 	mux.Handle("GET /product/{id}", dynamic.ThenFunc(app.getProduct))
 	mux.Handle("GET /login", dynamic.ThenFunc(app.getLogin))
 	mux.Handle("POST /login", dynamic.ThenFunc(app.postLogin))

@@ -5,7 +5,7 @@ import "github.com/sumit-poudel/astral/cmd/web/model"
 templ (temp *Tempalate) upload(data model.TemplateData) {
 	<div>
 		<section data-signals="{draftName:'',draftDescription:'',draftPrice:0,draftDiscount:0,draftConsent:false,name:'',description:'',category:'',price:'',cover:'',product:'',serverError:'',coverFileName:'',productFileName:'',togglePreview:true}">
-			@temp.Container() {
+			@temp.Container("") {
 				<div class="bg-surface-subtle rounded-2xl  p-6 shadow mb-4">
 					<div class="uppercase font-light text-xs flex items-center gap-2">
 						<div>products / new digital asset</div>

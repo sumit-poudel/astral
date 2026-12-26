@@ -437,6 +437,31 @@ func (app *application) notFound(w http.ResponseWriter, r *http.Request) {
 ************************************************************
  */
 
+func (app *application) getProducts(w http.ResponseWriter, r *http.Request) {
+	var limit int
+	var offset int
+	var err error
+	handle := r.PathValue("handle")
+	if handle == "" {
+		app.clientError(w, http.StatusBadRequest)
+	}
+	limitStr := r.URL.Query().Get("limit")
+	offsetStr := r.URL.Query().Get("offset")
+
+	if limit, err = strconv.Atoi(limitStr); err != nil {
+	}
+	if offset, err = strconv.Atoi(offsetStr); err != nil {
+
+	}
+	app.logger.Debug("handle limit offset", "handle", handle, "limit", limit, "offset", offset)
+	product, err := app.queries.GetUserProducts(r.Context(), db.GetUserProductsParams{Handle: handle, Limit: int32(limit), Offset: int32(offset)})
+	app.logger.Debug("product len", "product lent", len(product))
+	if err != nil {
+		app.clientError(w, http.StatusInternalServerError)
+	}
+	app.template.UserProductGrid(product).Render(r.Context(), w)
+}
+
 func (app *application) getProduct(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	intID, err := strconv.Atoi(id)

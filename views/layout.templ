@@ -5,8 +5,8 @@ import (
 	"github.com/sumit-poudel/astral/internal/db"
 )
 
-templ (temp *Tempalate) Container() {
-	<div class="border-b-2 border-border">
+templ (temp *Tempalate) Container(class string) {
+	<div class={ "border-b-2 border-border", class }>
 		<div class="max-w-7xl mx-auto py-12 px-8">
 			{ children... }
 		</div>
@@ -156,7 +156,7 @@ templ (temp *Tempalate) NavBar(dataTemplate model.TemplateData) {
 
 templ (temp *Tempalate) Footer(year string) {
 	<footer class="w-full mx-auto max-w-7xl py-12 px-8">
-		@temp.Container() {
+		@temp.Container("") {
 			<div class="flex w-full justify-between">
 				<div>
 					<div class="flex gap-2 items-center">
@@ -258,6 +258,11 @@ templ (temp *Tempalate) RoomPanel(dataTemplate model.TemplateData) {
 }
 
 templ (temp *Tempalate) ProductGrid(products []db.GetProductsRow) {
+	if len(products) == 0 {
+		<div class="flex h-full w-full justify-center items-center">
+			<div class="text-2xl font-bold font-mono">No products found!</div>
+		</div>
+	}
 	for _, product := range products {
 		<a href={ `/product/` + temp.toString(product.Pid) } class="w-full">
 			<div class="flex flex-col gap-2 font-mono">
@@ -274,4 +279,32 @@ templ (temp *Tempalate) ProductGrid(products []db.GetProductsRow) {
 			</div>
 		</a>
 	}
+}
+
+templ (temp *Tempalate) UserProductGrid(products []db.GetUserProductsRow) {
+	<div id="user-products">
+		if len(products) == 0 {
+			<div class="flex h-full w-full justify-center items-center">
+				<div class="text-2xl font-bold font-mono">No products found!</div>
+			</div>
+		}
+		<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+			for _, product := range products {
+				<a href={ `/product/` + temp.toString(product.Pid) } class="w-full">
+					<div class="flex flex-col gap-2 font-mono">
+						<div class="w-full h-50 rounded-2xl overflow-hidden">
+							<img src={ temp.CoverURL(product.Cover) } alt={ product.Pname } class="w-full h-full object-fill"/>
+						</div>
+						<div>
+							<div class="flex justify-center items-center">
+								<div class="font-medium capitalize flex-1 overflow-clip">{ product.Pname }</div>
+								<div class="text-sm font-semibold">NPR.{ product.Price }</div>
+							</div>
+							<div class="text-sm text-foreground-muted">by { product.Name }</div>
+						</div>
+					</div>
+				</a>
+			}
+		</div>
+	</div>
 }

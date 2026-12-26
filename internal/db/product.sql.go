@@ -103,6 +103,62 @@ func (q *Queries) GetProducts(ctx context.Context, arg GetProductsParams) ([]Get
 	return items, nil
 }
 
+const getUserProducts = `-- name: GetUserProducts :many
+SELECT product.pid,product.pname,product.preview,product.product,product.cover,product.description,product.price,product.discount,product.created_at,users.name,users.handle FROM product INNER JOIN users ON product.seller_id = users.uid WHERE users.handle = $1 Limit $2 OFFSET $3
+`
+
+type GetUserProductsParams struct {
+	Handle string
+	Limit  int32
+	Offset int32
+}
+
+type GetUserProductsRow struct {
+	Pid         int32
+	Pname       string
+	Preview     pgtype.Text
+	Product     string
+	Cover       string
+	Description string
+	Price       int32
+	Discount    int32
+	CreatedAt   pgtype.Timestamptz
+	Name        string
+	Handle      string
+}
+
+func (q *Queries) GetUserProducts(ctx context.Context, arg GetUserProductsParams) ([]GetUserProductsRow, error) {
+	rows, err := q.db.Query(ctx, getUserProducts, arg.Handle, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUserProductsRow
+	for rows.Next() {
+		var i GetUserProductsRow
+		if err := rows.Scan(
+			&i.Pid,
+			&i.Pname,
+			&i.Preview,
+			&i.Product,
+			&i.Cover,
+			&i.Description,
+			&i.Price,
+			&i.Discount,
+			&i.CreatedAt,
+			&i.Name,
+			&i.Handle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertProduct = `-- name: InsertProduct :exec
 INSERT INTO product (
     pname,

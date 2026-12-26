@@ -5,7 +5,7 @@ import "github.com/sumit-poudel/astral/cmd/web/model"
 templ (temp *Tempalate) index(dataTemplate model.TemplateData) {
 	<div>
 		<section>
-			@temp.Container() {
+			@temp.Container("") {
 				<div class="flex flex-col">
 					<div class="text-xs bg-foreground-subtle p-1 px-3 rounded-full w-fit flex justify-center items-center gap-2 mb-4">
 						<div class="size-2 rounded-full bg-lime-600"></div>
@@ -83,7 +83,7 @@ templ (temp *Tempalate) index(dataTemplate model.TemplateData) {
 			}
 		</section>
 		<section>
-			@temp.Container() {
+			@temp.Container("") {
 				<div>
 					<div class="flex justify-between">
 						<div>
